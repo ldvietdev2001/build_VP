@@ -441,7 +441,7 @@ function taiDeBai(){
   }).catch(()=>{});
   return napDeBai;
 }
-const KHOA_SB='zero1.saban.tuve.v1', KHOA_KHOI='zero1.saban.khoi.v1';
+const KHOA_SB='zero1.saban.tuve.v1', KHOA_KHOI='zero1.saban.khoi.v2:'+location.pathname.replace(/^.*?\/btvn\//,'/'), KHOA_KHOI_CU='zero1.saban.khoi.v1';   // chương trình lưu riêng từng bài; v1 = khoá chung cũ, chỉ đọc để chuyển sang
 const doc=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
 const ghiLS=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
 const sao=o=>JSON.parse(JSON.stringify(o));
@@ -687,7 +687,7 @@ function mo(xn){
   ST=ST||{}; ST.P=P; ST.daoDau=ST.daoDau===undefined?!!(window.__congBai||{}).daoDau:ST.daoDau;
   dienDe();
   chonDe(ST.deDangChon&&DE[ST.deDangChon]?ST.deDangChon:window.__deXem&&DE[window.__deXem]?window.__deXem:(Object.entries(DE).find(([k,v])=>v.rieng||v.bai&&deCuaBai(v))||['de1'])[0],true);
-  capToolbox(); if(ws&&ws._canMau){ ws._canMau=false; ws.clear(); khoiMau(); }
+  napDaLuu(); capToolbox(); if(ws&&ws._canMau){ ws._canMau=false; ws.clear(); khoiMau(); }
   setTimeout(()=>{ coKhung(); if(ws) Blockly.svgResize(ws); },30);
 }
 function dong(){ if(ST) ST.moiChay=false; dungChuongTrinh(); luuKhoi(); UI.g.hidden=true; window.__saBanMo=false; tatSua(); }
@@ -697,7 +697,7 @@ function moiDuAn(){ if(!ws) return; ws.clear(); khoiMau(); bao(T('moi')+' ✓');
 function luuTep(){ const du={zero1SaBan:1,ten:UI.sbTen.value,khoi:Blockly.serialization.workspaces.save(ws)};
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(du)],{type:'application/json'})); a.download=(UI.sbTen.value||'du-an').replace(/[\\/:*?"<>|]+/g,'-')+'.sabanz1.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); bao(T('luuOK')); }
 function moTep(){ const i=document.createElement('input'); i.type='file'; i.accept='.json,application/json';
-  i.onchange=async()=>{ const f=i.files[0]; if(!f) return; try{ const du=JSON.parse(await f.text()); if(!du||!du.khoi) throw 0; ws.clear(); Blockly.serialization.workspaces.load(du.khoi,ws); if(du.ten){ UI.sbTen.value=du.ten; ghiLS('zero1.saban.ten',du.ten); } luuKhoi(); bao(T('moOK')); }catch(e){ bao('⛔ '+T('moLoi')); } };
+  i.onchange=async()=>{ const f=i.files[0]; if(!f) return; try{ const du=JSON.parse(await f.text()); if(!du||!du.khoi) throw 0; ws.clear(); Blockly.serialization.workspaces.load(chuanTB(du.khoi),ws); if(du.ten){ UI.sbTen.value=du.ten; ghiLS('zero1.saban.ten',du.ten); } luuKhoi(); bao(T('moOK')); }catch(e){ bao('⛔ '+T('moLoi')); } };
   i.click(); }
 
 // --- bảng Thiết bị / Trợ giúp (trượt ra như VEXcode) ---
@@ -1640,7 +1640,19 @@ function bangKhoi(){
   ['go_myblock_param','khoi','num','%1','%1',[{type:'field_label_serializable',name:'TS',text:'so'}]]
   ];
 }
-function dsTB(k){ const ds=!ST?[]:k==='motor'?ST.motor.filter(m=>!m.xe).map(m=>m.ten):k==='den'?ST.den.map(d=>d.ten):k==='nc'?ST.namcham.map(n=>n.ten):[]; return ds.length?ds.map(t=>[t,t]):[['—','_']]; }
+// Ô chọn thiết bị (MOTOR / BUMPER / MAGNET) chỉ nhận tên có trong danh sách của robot, nên phải đọc robot xong mới nạp chương trình đã lưu
+// — nạp sớm hơn thì mọi tên bị thay bằng "—". Tên không còn trên robot: robot chỉ có 1 thiết bị loại đó thì lấy nó, còn lại giữ nguyên tên để em tự chọn lại.
+const O_TB={MOTOR:'motor',BUMPER:'den',MAGNET:'nc'}, tenLa={motor:new Set(),den:new Set(),nc:new Set()};
+function chuanTB(khoi){ const K=JSON.parse(JSON.stringify(khoi)); Object.values(tenLa).forEach(s=>s.clear());
+  const di=o=>{ if(!o||typeof o!=='object') return; if(o.fields) for(const n in O_TB){ const v=o.fields[n], k=O_TB[n]; if(typeof v!=='string') continue; const ds=dsTB(k).map(x=>x[1]).filter(x=>x!=='_'&&!tenLa[k].has(x));
+      if(ds.includes(v)) continue; if(ds.length===1) o.fields[n]=ds[0]; else tenLa[k].add(v); }
+    Object.values(o).forEach(di); };
+  di(K); return K; }
+// chương trình đã lưu của bài (giáo viên xem bài nộp: chương trình của học sinh) → nạp vào khung khối lệnh khi robot đã sẵn sàng
+function napDaLuu(){ if(!ws||!ws._cho||!(ST&&ST.K)) return; const cu=ws._cho; ws._cho=null;
+  try{ Blockly.serialization.workspaces.load(chuanTB(cu),ws); }catch(e){ ws.clear(); ws._canMau=true; } }
+const khoiDangCo=()=>ws?(ws._cho||Blockly.serialization.workspaces.save(ws)):doc(KHOA_KHOI)||doc(KHOA_KHOI_CU);
+function dsTB(k){ const ds=!ST?[]:k==='motor'?ST.motor.filter(m=>!m.xe).map(m=>m.ten):k==='den'?ST.den.map(d=>d.ten):k==='nc'?ST.namcham.map(n=>n.ten):[]; const la=[...tenLa[k]].filter(t=>!ds.includes(t)&&t!=='_').map(t=>[t,t]); if(ds.length&&tenLa[k].has('_')) la.push(['—','_']); return ds.length||la.length?ds.map(t=>[t,t]).concat(la):[['—','_']]; }
 const TIN_MAC=()=>NN==='vi'?'sự_kiện_của_tôi':'my_event';
 function dsTin(){ const ds=ws?ws.getVariablesOfType('broadcast_msg').map(v=>v.name):[]; if(!ds.length) ds.push(TIN_MAC()); return ds.map(t=>[t,t]).concat([[T('suKienMoi'),'__moi__']]); }
 
@@ -1808,8 +1820,8 @@ function taoKhoi(){
     const ts=so?(hoi('Tên của số truyền vào (vd: goc)','Input name')||'so'):null; const y=Math.max(30,...ws.getTopBlocks(false).map(b=>b.getRelativeToSurfaceXY().y+b.getHeightWidth().height+30));
     B.serialization.blocks.append({type:so?'go_myblock_define_n':'go_myblock_define',x:30,y,fields:so?{TEN:t,TS:ts}:{TEN:t}},ws); capToolbox(); };
   ws.registerButtonCallback('vxTaoKhoi',()=>taoDN(false)); ws.registerButtonCallback('vxTaoKhoiSo',()=>taoDN(true));
-  const cu=window.__xemBai?window.__khoiXem:doc(KHOA_KHOI);   // giáo viên xem bài nộp (xuong.js ?xem): chương trình của học sinh
-  try{ if(cu&&cu.blocks&&JSON.stringify(cu).includes('go_events_when')) B.serialization.workspaces.load(cu,ws); else ws._canMau=true; }catch(e){ ws.clear(); ws._canMau=true; }
+  const cu=window.__xemBai?window.__khoiXem:doc(KHOA_KHOI)||doc(KHOA_KHOI_CU);   // giáo viên xem bài nộp (xuong.js ?xem): chương trình của học sinh
+  if(cu&&cu.blocks&&JSON.stringify(cu).includes('go_events_when')){ ws._cho=cu; napDaLuu(); } else ws._canMau=true;
   if(ws._canMau&&ST&&ST.K){ ws._canMau=false; khoiMau(); }
   ws.addChangeListener(e=>{ if(e.isUiEvent){ return; } clearTimeout(ws._hen); ws._hen=setTimeout(()=>{ luuKhoi(); capLoi(); },500); if((e.type===B.Events.BLOCK_DELETE&&JSON.stringify(e.oldJson||'').includes('go_myblock_define'))||e.type===B.Events.FINISHED_LOADING||e.type===B.Events.VAR_CREATE||e.type===B.Events.VAR_DELETE||e.type===B.Events.VAR_RENAME) setTimeout(capToolbox,0); });
   ws.getFlyout().getWorkspace().addChangeListener(e=>{ if(e.type===B.Events.VIEWPORT_CHANGE){ clearTimeout(catT); catT=setTimeout(capCat,60); } });
@@ -1821,7 +1833,7 @@ function khoiMau(){ const B=Blockly; const xe=ST&&ST.coXe, m=ST&&ST.motor.find(x
   const than=xe?`<block type="go_drivetrain_drive_for"><field name="DIRECTION">fwd</field><field name="UNITS">mm</field><value name="AMOUNT">${sh(300)}</value><next><block type="go_drivetrain_turn_for"><field name="TURNDIRECTION">right</field><value name="AMOUNT">${sh(90)}</value></block></next></block>`
     :m?`<block type="go_motion_spin_for"><field name="MOTOR">${esc(m.ten)}</field><field name="DIRECTION">fwd</field><field name="UNITS">rev</field><value name="AMOUNT">${sh(2)}</value></block>`:'';
   B.Xml.domToWorkspace(B.utils.xml.textToDom(`<xml><block type="go_events_when_started" x="40" y="40">${than?'<next>'+than+'</next>':''}</block></xml>`),ws); }
-function luuKhoi(){ if(ws&&!window.__xemBai) ghiLS(KHOA_KHOI,Blockly.serialization.workspaces.save(ws)); }
+function luuKhoi(){ if(!ws||ws._cho||window.__xemBai) return; ghiLS(KHOA_KHOI,Blockly.serialization.workspaces.save(ws)); try{ localStorage.removeItem(KHOA_KHOI_CU); }catch(e){} }
 function sinhMa(){
   const J=window.javascript.javascriptGenerator; J.init(ws); delete J.definitions_['variables']; let ma='', n=0;
   ws.getTopBlocks(true).forEach(b=>{ if(/^go_events_when_/.test(b.type)&&b.isEnabled()){ const c=J.forBlock[b.type](b,J); ma+=c; if(b.type==='go_events_when_started') n++; else n+=0.5; } });
@@ -1829,5 +1841,5 @@ function sinhMa(){
   ma='R._khoi={};\n'+J.finish(ma); return {ma,ds:n>=1?n:0};
 }
 
-window.SaBan={dien:()=>{ keoDien(); return ST.dien; },pt:()=>phanTichDay(XN.tatCa().filter(o=>!o.userData.day)),taiDe:taiDeBai,cham:()=>chamDiem(),KQ:()=>KQ,napDapAn:()=>napDapAn(),khoiDapAn:()=>khoiDapAn(SB.dapan),buoc:dt=>buoc(dt),ctl:()=>controls,gh:m=>gioiHanMotor(m),thap:(i,g)=>thapNhat(ST.nhom[i],g),SB:()=>SB,cam:()=>camera,tuTheNam,nhinMat:e=>nhinMat(e),mo,R,ST:()=>ST,docRobot:()=>docRobot(),sinhMa:()=>sinhMa(),ws:()=>ws,chay,dung:()=>dungChuongTrinh(),datLai:()=>datLai(),chonDe};
+window.SaBan={dien:()=>{ keoDien(); return ST.dien; },pt:()=>phanTichDay(XN.tatCa().filter(o=>!o.userData.day)),taiDe:taiDeBai,cham:()=>chamDiem(),KQ:()=>KQ,napDapAn:()=>napDapAn(),khoiDapAn:()=>khoiDapAn(SB.dapan),buoc:dt=>buoc(dt),ctl:()=>controls,gh:m=>gioiHanMotor(m),thap:(i,g)=>thapNhat(ST.nhom[i],g),SB:()=>SB,cam:()=>camera,tuTheNam,nhinMat:e=>nhinMat(e),mo,R,ST:()=>ST,docRobot:()=>docRobot(),sinhMa:()=>sinhMa(),ws:()=>ws,khoi:()=>khoiDangCo(),KHOA_KHOI,chay,dung:()=>dungChuongTrinh(),datLai:()=>datLai(),chonDe};
 })();

@@ -820,7 +820,7 @@ async function nopBai(){
   const ten=(document.getElementById('tenRobot').value.trim()||'Robot của em').slice(0,40), tep=ten.replace(/[\\/:*?"<>|]+/g,'-');
   const anh=await (await fetch(anhRobot())).blob();
   let khoi=null;
-  try{ khoi=window.SaBan&&window.SaBan.ws()?window.Blockly.serialization.workspaces.save(window.SaBan.ws()):JSON.parse(localStorage.getItem('zero1.saban.khoi.v1')||'null'); }catch(e){}
+  try{ khoi=window.SaBan?window.SaBan.khoi():JSON.parse(localStorage.getItem('zero1.saban.khoi.v2:'+location.pathname.replace(/^.*?\/btvn\//,'/'))||localStorage.getItem('zero1.saban.khoi.v1')||'null'); }catch(e){}
   const soKhoi=khoi?(JSON.stringify(khoi).match(/"type":/g)||[]).length:0;
   // sa bàn đang chọn + kết quả tự chấm lần chạy gần nhất (đề riêng của bài có tiêu chí chấm)
   const ST_=window.SaBan&&window.SaBan.ST&&window.SaBan.ST(), deSB=ST_&&ST_.deDangChon||null, kq=window.__ketQuaSaBan||null;
@@ -998,7 +998,7 @@ requestAnimationFrame(tick);
 if(/[?&]xuat-chi-tiet\b/.test(location.search)){ const pre=document.createElement('pre'); pre.id='chi-tiet-json'; pre.textContent=JSON.stringify(xuatTT()); document.body.appendChild(pre); }
 (function donNen(){ const pn=LOAI.find(p=>!TT[p]); if(!pn) return; setTimeout(()=>{ tt(pn); donNen(); },120); })();
 // ---- sa bàn: viewer/sa-ban.js + blockly.min.js tải khi bấm nút ----
-const SA_BAN_V='29bb3e19', BLOCKLY_V='d6cad309';
+const SA_BAN_V='f249a47e', BLOCKLY_V='d6cad309';
 window.__XN={trongVat,tatCa,laChot,trucChot,loTG,keNoi,xuyenLo,chotLien,MODEL,taoChiTiet,tt,toWorld,dirWorld,hopTG,DAY,E,V,banDay,
   ten:o=>MODEL.names[o.userData.pn], tenRobot:()=>((document.getElementById('tenRobot')||{}).value||'').trim(), thongBao};
 async function moSaBan(){
