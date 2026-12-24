@@ -303,7 +303,7 @@ export async function library(c) {
     const { results: kids } = await c.db.prepare('SELECT s.id, s.name FROM guardians g JOIN students s ON s.id=g.student_id WHERE g.parent_id=?').bind(c.user.id).all();
     if (kids.length === 1) return redirect(`/con/${kids[0].id}/luyen-them`);
     kids.sort(byVnName);
-    return html(page({ user: c.user, title: 'Luyện thêm', active: 'con', body: `<header class="page-head"><div><h1>Luyện thêm</h1>
+    return html(page({ user: c.user, title: 'Luyện thêm', active: 'luyen', body: `<header class="page-head"><div><h1>Luyện thêm</h1>
   <p class="sub">Chọn con để làm thêm bài trong thư viện bài tập.</p></div></header>
 <div class="cards">${kids.map(k => `<a class="card link kid" href="/con/${k.id}/luyen-them"><span class="avatar big">${esc(k.name.trim().split(/\s+/).pop().slice(0, 1))}</span><div><h2>${esc(k.name)}</h2></div></a>`).join('')}</div>` }));
   }

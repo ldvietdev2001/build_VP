@@ -9,9 +9,11 @@
   const panel = document.getElementById('ket-qua');
   const endpoint = root.dataset.nop;
 
-  // Điện thoại (cạnh ngắn màn hình < 600px) không làm bài: không tải khung bài, chỉ hiện trang báo dùng máy tính bảng / máy tính.
+  // Điện thoại (cạnh ngắn màn hình < 520px) không làm bài: không tải khung bài, chỉ hiện trang báo dùng máy tính bảng / máy tính.
+  // Ngưỡng 520 chứ không phải 600: máy tính bảng 8–9" (Tab A9 / A11) chỉ rộng ~601px, chỉnh cỡ hiển thị to một nấc là xuống dưới 600;
+  // điện thoại lớn nhất cũng chỉ ~430–480px.
   // Đo theo màn hình chứ không theo cửa sổ để máy tính thu nhỏ cửa sổ vẫn làm được.
-  if (Math.min(screen.width, screen.height) < 600) {
+  if (Math.min(screen.width, screen.height) < 520) {
     frame.remove();
     pill.hidden = true;
     document.getElementById('may-nho').hidden = false;

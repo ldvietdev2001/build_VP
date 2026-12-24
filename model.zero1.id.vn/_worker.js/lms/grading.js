@@ -58,13 +58,17 @@ export async function grade(c, id, no, studentId) {
   const s = list[at];
   const can = canGrade(c.user, cls);
   let message = '';
+  let typed = null;   // điểm sai: giữ nguyên điểm + nhận xét giáo viên vừa gõ, không lấy lại bản cũ trong CSDL
   if (c.request.method === 'POST') {
     if (!can) fail(403, 'Chỉ giáo viên của lớp được chấm bài.');
     const f = await readForm(c.request, 16384);
     const raw = String(f.get('score') ?? '').trim().replace(',', '.');
     const score = Number(raw);
     const comment = String(f.get('comment') ?? '').trim().slice(0, 1000);
-    if (!raw || !Number.isFinite(score) || score < 0 || score > 10 || Math.round(score * 2) !== score * 2) message = 'Điểm từ 0 đến 10, bước 0,5.';
+    if (!raw || !Number.isFinite(score) || score < 0 || score > 10 || Math.round(score * 2) !== score * 2) {
+      message = 'Điểm từ 0 đến 10, bước 0,5.';
+      typed = { score: String(f.get('score') ?? '').slice(0, 20), comment: String(f.get('comment') ?? '').slice(0, 1000) };
+    }
     else {
       await c.db.prepare(`INSERT INTO submissions(meeting_id,student_id,score,comment,graded_by,graded_at) VALUES(?,?,?,?,?,?)
         ON CONFLICT(meeting_id,student_id) DO UPDATE SET score=excluded.score, comment=excluded.comment, graded_by=excluded.graded_by,
@@ -77,7 +81,8 @@ export async function grade(c, id, no, studentId) {
   const images = s.files.filter(f => f.kind === 'anh');
   const fileUrl = f => `/tep/${m.id}/${s.id}/${f.id}`;
   const suggested = suggestScore(s.results);
-  const value = c.request.method === 'POST' ? '' : showScore(s.score ?? suggested ?? '');
+  const value = typed ? typed.score : showScore(s.score ?? suggested ?? '');
+  const commentText = typed ? typed.comment : s.comment || '';
   const [kind, label] = statusOf(s);
   const prev = list[at - 1], next = list[at + 1];
   return html(page({
@@ -106,7 +111,7 @@ ${flash(c.url)}
       ${alert(message)}
       ${can ? `<label class="field"><span>Điểm (0–10)</span><input name="score" inputmode="decimal" value="${esc(value)}" required pattern="[0-9]{1,2}([.,]5|[.,]0)?" maxlength="4"></label>
       ${suggested !== null && s.score === null ? `<p class="mute small">Gợi ý ${showScore(suggested)} theo số sao em đạt.</p>` : ''}
-      <label class="field"><span>Nhận xét gửi phụ huynh</span><textarea name="comment" rows="5" maxlength="1000" placeholder="Em lắp chắc chắn, lần sau thử…">${esc(s.comment || '')}</textarea></label>
+      <label class="field"><span>Nhận xét gửi phụ huynh</span><textarea name="comment" rows="5" maxlength="1000" placeholder="Em lắp chắc chắn, lần sau thử…">${esc(commentText)}</textarea></label>
       <div class="actions"><button class="btn primary" type="submit" name="tiep" value="1">Lưu & sang bài tiếp</button><button class="btn" type="submit">Lưu</button></div>`
         : `<p>${s.score !== null && s.score !== undefined ? `Điểm: <b>${showScore(s.score)}</b>/10` : 'Chưa chấm.'}</p>${s.comment ? `<blockquote class="comment">${esc(s.comment)}</blockquote>` : ''}<p class="mute small">Chỉ giáo viên của lớp chấm bài.</p>`}
     </form>

@@ -19,8 +19,11 @@ const TIEN_DO=(()=>{ const slug=(/\/btvn\/([a-z0-9-]+)\//.exec(location.pathname
       ve(); nut.disabled=false; nut.onclick=()=>{ clearInterval(t); location.href=url; };
       return ()=>{ clearInterval(t); nut.onclick=cu; }; } };
 })();
-// trang Xưởng của bài (không phải Xưởng tự do, không phải giáo viên xem bài nộp): chưa xong Thử thách + Tự lắp robot thì quay về bước đó
-if(!window.XUONG_TU_DO&&!(window.parent!==window&&/[?&]xem\b/.test(location.search))&&TIEN_DO.truoc('lap-trinh')){ location.replace(TIEN_DO.truoc('lap-trinh')); return; }
+// giáo viên mở kèm ?gv=1: máy chủ chỉ gửi đáp án sa bàn (sa-ban.json: de[].dapan) cho thầy cô / nhân sự / admin / dev → có đáp án mới
+// là giáo viên thật: bỏ qua thứ tự bước, đặt sẵn robot mẫu + mở sa bàn, hiện nút Nạp đáp án. Phụ huynh tự thêm ?gv=1 thì như học sinh.
+const GV_THAT=!window.XUONG_TU_DO&&/[?&]gv(=|&|$)/.test(location.search)&&await fetch('sa-ban.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>!!(j&&(j.de||[]).some(d=>d.dapan))).catch(()=>false);
+// trang Xưởng của bài (không phải Xưởng tự do, không phải giáo viên xem bài nộp / xem đáp án): chưa xong Thử thách + Tự lắp robot thì quay về bước đó
+if(!window.XUONG_TU_DO&&!GV_THAT&&!(window.parent!==window&&/[?&]xem\b/.test(location.search))&&TIEN_DO.truoc('lap-trinh')){ location.replace(TIEN_DO.truoc('lap-trinh')); return; }
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
@@ -90,7 +93,7 @@ const KHOA='z1-xuong-'+location.pathname.replace(/^.*?\/btvn\//, '/');
 const TRONG_KHUNG=window.parent!==window;   // bản Zero1: trang nằm trong khung của app Zero1 Homework → nộp thẳng, không tải file
 // bản Zero1, giáo viên chấm bài trong LMS (?xem): nạp robot + chương trình học sinh nộp, không ghi gì vào máy giáo viên
 const XEM=TRONG_KHUNG&&/[?&]xem\b/.test(location.search);
-window.__gv=/[?&]gv(=|&|$)/.test(location.search);   // giáo viên mở kèm ?gv=1: sa bàn hiện nút nạp đáp án (đọc trước khi ?mau=1 bị xoá khỏi địa chỉ)
+window.__gv=GV_THAT;   // giáo viên mở kèm ?gv=1 (đã xác nhận ở trên): sa bàn hiện nút nạp đáp án (đọc trước khi ?mau=1 bị xoá khỏi địa chỉ)
 window.__xemBai=XEM; window.__khoiXem=null;
 const TU_DO=!!window.XUONG_TU_DO;   // trang xuong-tu-do/: mọi chi tiết VEX GO, không gắn bài nào
 const V=(x,y,z)=>new THREE.Vector3(x,y,z), E=[V(1,0,0),V(0,1,0),V(0,0,1)];
@@ -922,7 +925,7 @@ addEventListener('keydown',e=>{
 });
 
 // ---- chốt chặn thứ hai (đầu trang đã chuyển về bước trước): chưa xong Thử thách + Tự lắp robot thì không mở sa bàn, không nộp ----
-function khoaLapTrinh(){ return !TU_DO&&!XEM&&!!TIEN_DO.truoc('lap-trinh'); }
+function khoaLapTrinh(){ return !TU_DO&&!XEM&&!GV_THAT&&!!TIEN_DO.truoc('lap-trinh'); }
 function baoKhoa(){ thongBao('🔒 Phần <b>lập trình</b> mở khi em lắp xong cả robot ở <a href="bai-tap.html">Tự lắp robot</a>. Ở Xưởng em vẫn lắp tự do được.','no'); }
 function veNutSaBan(){ const nut=document.getElementById('moSaBan'); if(!nut||!khoaLapTrinh()) return;
   nut.textContent='🔒 LẬP TRÌNH: LẮP XONG ROBOT TRƯỚC'; nut.style.background='#E6E9EF'; nut.style.color='#5B6478'; nut.style.boxShadow='0 3px 0 #C9CFDA'; }
@@ -1045,7 +1048,7 @@ function robotMau(){ const ten2pn={}; LOAI.forEach(p=>{ if(!(MODEL.names[p] in t
     out.push({pn,p:p.toArray(),q:q.toArray()}); }));
   return out; }
 if(/[?&]mau=1\b/.test(location.search)&&!TU_DO&&khoaLapTrinh()){ history.replaceState(null,'',location.pathname); baoKhoa(); }
-else if(/[?&]mau=1\b/.test(location.search)&&!TU_DO){ (async()=>{
+else if((/[?&]mau=1\b/.test(location.search)||GV_THAT)&&!TU_DO){ (async()=>{
   const cu=ban.children.length?JSON.stringify(trangThai()):null;
   const ds=robotMau(); if(!ds.length) return; napTrangThai(ds);
   const b=new THREE.Box3(), bz=new THREE.Box3(); ban.children.forEach(o=>{ const h=hopTG(o); b.union(h); if(!/^(Motor|LED Bumper|Mắt|Nam châm điện)/.test(MODEL.names[o.userData.pn])) bz.union(h); }); if(bz.isEmpty()) bz.copy(b);   // dây cáp của thiết bị buông dài, không tính khi đặt robot xuống bàn

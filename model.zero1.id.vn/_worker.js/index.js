@@ -15,6 +15,7 @@ const error = (body, status) => new Response(body, { status, headers });
 const redirect = (to, cookie) => new Response(null, { status: 303, headers: { ...headers, Location: to, ...(cookie ? { 'Set-Cookie': cookie } : {}) } });
 const now = () => Math.floor(Date.now() / 1000);
 const fields = 'id, name, email, role, status, version, banned_at';
+const ANSWER_ROLES = new Set(['dev', 'admin', 'staff', 'teacher']);   // được nhận đáp án sa bàn
 const sharedFiles = new Set(['viewer.css', 'three.min.js', 'orbit-controls.js', 'khung.js', 'danh-sach.css', 'day-dien.js']);
 const statuses = new Set(['pending', 'active', 'disabled']);
 const dummy = '0'.repeat(64) + ':' + '0'.repeat(64);
@@ -233,6 +234,16 @@ async function handle(request, env, context = {}) {
       if (path === '/btvn/' + slug + '/' + file && slug === 'viewer' && sharedFiles.has(file)) result = await asset(request, env, '/viewer/' + file);
       else if (path === '/btvn/' + slug + '/' + file && ['model.json','model.bin','anh-bia.webp'].includes(file) && hasLesson(slug)) result = await asset(request, env, '/' + slug + '/' + file);
       else result = await asset(request, env, path);
+      // đáp án sa bàn (sa-ban.json: de[].dapan) chỉ gửi cho thầy cô / nhân sự / admin / dev — phụ huynh nhận đề và tiêu chí chấm, không có đáp án.
+      // Xưởng dựa vào đây để biết ?gv=1 có thật là giáo viên không (có đáp án mới bỏ qua thứ tự bước, hiện nút Nạp đáp án)
+      if (file === 'sa-ban.json' && request.method === 'GET' && result.ok && !ANSWER_ROLES.has(user.role)) {
+        const data = await result.json();
+        (data.de || []).forEach(d => { delete d.dapan; });
+        const headers = new Headers(result.headers);
+        headers.delete('Content-Length');
+        headers.delete('ETag');
+        result = new Response(JSON.stringify(data), { status: 200, headers });
+      }
       result.headers.set('Cache-Control', 'private, no-cache');
       result.headers.append('Vary', 'Cookie');
       return result;

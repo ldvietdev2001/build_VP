@@ -29,6 +29,9 @@
     b.classList.add(ok ? 'xong' : b === tiep ? 'dang' : 'khoa');
     b.querySelector('.hd-di').textContent = ok ? '✓ Đã xong' : b === tiep ? 'Đang làm' : '🔒 Làm xong bước trước';
   });
+  // giáo viên mở kèm ?gv=1: sang thẳng Lập trình để xem đáp án (Xưởng tự kiểm tra có đúng giáo viên không, không thì quay về bước đang làm)
+  var cuoi = buoc[buoc.length - 1].dataset.url.split('?')[0];
+  if (/[?&]gv(=|&|$)/.test(location.search)) return location.replace(cuoi + '?gv=1');
   // làm xong cả 3 bước: vào lại Xưởng (giữ robot + chương trình em đã làm, không đặt lại robot mẫu)
-  location.replace(tiep ? tiep.dataset.url : buoc[buoc.length - 1].dataset.url.split('?')[0]);
+  location.replace(tiep ? tiep.dataset.url : cuoi);
 })();</script></body></html>

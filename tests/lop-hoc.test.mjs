@@ -254,6 +254,14 @@ test('chấm bài: chỉ giáo viên của lớp, điểm bước 0,5; phụ huy
   assert.equal((await go(url, { cookie: lan, method: 'POST', body: form({ score: '9,5', comment: 'Robot chắc chắn, giỏi lắm!' }) })).status, 303);
   const row = db.prepare('SELECT score, comment, graded_by FROM submissions WHERE meeting_id=? AND student_id=?').bind(ids.meet[1], ids.an).first();
   assert.deepEqual({ ...row }, { score: 9.5, comment: 'Robot chắc chắn, giỏi lắm!', graded_by: ids.lan });
+  // gõ điểm sai: báo lỗi, ô điểm + ô nhận xét giữ đúng thứ vừa gõ (không trở về bản đã lưu), CSDL không đổi
+  const wrong = await go(url, { cookie: lan, method: 'POST', body: form({ score: '11', comment: 'Nhận xét mới <b>chưa lưu</b>' }) });
+  assert.equal(wrong.status, 200);
+  const wrongHtml = await wrong.text();
+  assert.match(wrongHtml, /Điểm từ 0 đến 10/);
+  assert.match(wrongHtml, /name="score"[^>]*value="11"/);
+  assert.match(wrongHtml, /<textarea name="comment"[^>]*>Nhận xét mới &lt;b&gt;chưa lưu&lt;\/b&gt;<\/textarea>/);
+  assert.equal(db.prepare('SELECT comment FROM submissions WHERE meeting_id=? AND student_id=?').bind(ids.meet[1], ids.an).first().comment, 'Robot chắc chắn, giỏi lắm!');
   const page = await (await go(`/con/${ids.an}`, { cookie: await as('0912000001') })).text();
   assert.match(page, /9,5/);
   assert.match(page, /Robot chắc chắn, giỏi lắm!/);
@@ -299,7 +307,10 @@ test('luyện thêm (gộp từ /btvn/): phụ huynh làm bài bất kỳ, tự 
   const ph = await as('0912000001');
   assert.equal((await go('/btvn/', { cookie: ph })).headers.get('location'), '/luyen-them');
   // phụ huynh này đã có 2 con (test nhân sự thêm "Lê An 2" cùng số): chọn con trước
-  assert.match(await (await go('/luyen-them', { cookie: ph })).text(), new RegExp(`/con/${ids.an}/luyen-them"`));
+  const chon = await (await go('/luyen-them', { cookie: ph })).text();
+  assert.match(chon, new RegExp(`/con/${ids.an}/luyen-them"`));
+  assert.match(chon, /<a href="\/luyen-them" aria-current="page">/);   // sáng tab Luyện thêm, không phải Bài tập của con
+  assert.doesNotMatch(chon, /<a href="\/con" aria-current/);
   assert.equal((await go('/luyen-them', { cookie: await as('0912000002') })).headers.get('location'), `/con/${ids.binh}/luyen-them`);
   const list = await (await go(`/con/${ids.an}/luyen-them`, { cookie: ph })).text();
   assert.match(list, /Khoá con đang học/);
@@ -365,4 +376,26 @@ test('bài 3D làm lần lượt Thử thách → Tự lắp robot → Lập tr�
   assert.match(bai05, /location\.replace/);
   assert.doesNotMatch(bai05, /<a class="hd /);
   assert.match(bai01, /data-hd="lap-trinh" data-url="xuong-sang-tao.html"><span class="hd-icon">[^]*?Lắp sáng tạo/);
+});
+
+test('đáp án sa bàn chỉ gửi cho thầy cô: phụ huynh nhận đề + tiêu chí chấm, không có đáp án; trang bài có ?gv=1 sang thẳng Lập trình', async () => {
+  const url = '/btvn/rob11-bai05-xe-motor/sa-ban.json';
+  const ph = await go(url, { cookie: await as('0912000001') });
+  assert.equal(ph.status, 200);
+  const dePh = (await ph.json()).de;
+  assert.ok(dePh.length && dePh.every(d => d.cham && d.ghi && !('dapan' in d)));
+  for (const who of ['lan@t.vn', 'staff@t.vn', 'admin@t.vn']) {
+    const de = (await (await go(url, { cookie: await as(who) })).json()).de;
+    assert.ok(de.some(d => Array.isArray(d.dapan) && d.dapan.length), who);
+  }
+  const { readFileSync } = await import('node:fs');
+  const site = fileURLToPath(new URL('../model.zero1.id.vn/btvn/', import.meta.url));
+  assert.match(readFileSync(join(site, 'rob11-bai05-xe-motor', 'index.html'), 'utf8'), /location\.replace\(cuoi \+ '\?gv=1'\)/);
+  assert.match(readFileSync(join(site, 'viewer', 'xuong.js'), 'utf8'), /const GV_THAT=[^\n]*d\.dapan/);
+});
+
+test('trang làm bài: chỉ chặn điện thoại (cạnh ngắn < 520px), máy tính bảng 8–9" (~601px, phóng to một nấc vẫn > 520) làm được', async () => {
+  const { readFileSync } = await import('node:fs');
+  const js = readFileSync(fileURLToPath(new URL('../model.zero1.id.vn/lms/lam-bai.js', import.meta.url)), 'utf8');
+  assert.match(js, /Math\.min\(screen\.width, screen\.height\) < 520\)/);
 });
