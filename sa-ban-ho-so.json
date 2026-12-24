@@ -1,0 +1,1114 @@
+{
+"rob11-bai03-ngon-co-thieng-lieng": {
+"xe": false,
+"motor": [
+"Motor3:3:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+127,
+151,
+377
+],
+"banh": 0,
+"keo": [],
+"eye": []
+},
+"rob11-bai05-xe-motor": {
+"xe": false,
+"motor": [
+"Motor3:3:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+223,
+153,
+224
+],
+"banh": 3,
+"keo": [
+"Motor3"
+],
+"eye": []
+},
+"rob11-bai06-lam-chu-toc-do": {
+"xe": true,
+"motor": [
+"LeftMotor:4:",
+"RightMotor:1:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+246,
+157,
+88
+],
+"banh": 4,
+"keo": [],
+"eye": []
+},
+"rob11-bai07-tin-hieu-chuyen-dong": {
+"xe": true,
+"motor": [
+"LeftMotor:4:",
+"RightMotor:1:"
+],
+"mat": 0,
+"den": 1,
+"nc": 0,
+"size": [
+286,
+157,
+88
+],
+"banh": 4,
+"keo": [],
+"eye": []
+},
+"rob11-bai08-tam-nhin-robot": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:"
+],
+"mat": 1,
+"den": 0,
+"nc": 0,
+"size": [
+201,
+172,
+216
+],
+"banh": 3,
+"keo": [],
+"eye": [
+{
+"o": [
+36,
+10,
+62
+],
+"n": [
+0,
+1,
+-0.01
+]
+}
+]
+},
+"rob11-bai10-xe-tu-van-hanh": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:"
+],
+"mat": 1,
+"den": 1,
+"nc": 0,
+"size": [
+288,
+171,
+100
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+-4,
+-0.0,
+11
+],
+"n": [
+0.06,
+0,
+-1
+]
+}
+]
+},
+"rob12-bai01-tho-san-con-trung": {
+"xe": false,
+"motor": [
+"Motor3:3:"
+],
+"mat": 0,
+"den": 1,
+"nc": 0,
+"size": [
+157,
+234,
+344
+],
+"banh": 0,
+"keo": [],
+"eye": []
+},
+"rob12-bai02-kham-pha-the-gioi": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:"
+],
+"mat": 1,
+"den": 0,
+"nc": 0,
+"size": [
+139,
+157,
+216
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+19,
+9,
+50
+],
+"n": [
+-0.0,
+1,
+-0.0
+]
+}
+]
+},
+"rob12-bai03-xe-phat-tin-hieu": {
+"xe": true,
+"motor": [
+"LeftMotor:4:",
+"RightMotor:1:"
+],
+"mat": 1,
+"den": 1,
+"nc": 0,
+"size": [
+125,
+439,
+186
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+150,
+-0.0,
+121
+],
+"n": [
+-0.71,
+0,
+0.71
+]
+}
+]
+},
+"rob12-bai05-suc-manh-vo-hinh": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:"
+],
+"mat": 1,
+"den": 0,
+"nc": 1,
+"size": [
+260,
+157,
+89
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+6,
+-14,
+60
+],
+"n": [
+0,
+-1,
+-0.0
+]
+}
+]
+},
+"rob12-bai06-co-may-thu-gom": {
+"xe": true,
+"motor": [
+"LeftMotor:4:",
+"RightMotor:1:",
+"Motor3:3:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+331,
+177,
+216
+],
+"banh": 4,
+"keo": [],
+"eye": []
+},
+"rob12-bai07-cu-va-cham-tu-tinh": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:"
+],
+"mat": 1,
+"den": 1,
+"nc": 1,
+"size": [
+286,
+157,
+89
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+6,
+-14,
+60
+],
+"n": [
+0,
+-1,
+-0.0
+]
+}
+]
+},
+"rob12-bai08-khoa-muc-tieu": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:"
+],
+"mat": 1,
+"den": 1,
+"nc": 1,
+"size": [
+274,
+157,
+89
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+6,
+-14,
+60
+],
+"n": [
+0,
+-1,
+-0.0
+]
+}
+]
+},
+"rob12-bai10-co-may-toan-nang": {
+"xe": true,
+"motor": [
+"LeftMotor:4:",
+"RightMotor:1:"
+],
+"mat": 1,
+"den": 1,
+"nc": 1,
+"size": [
+224,
+266,
+241
+],
+"banh": 3,
+"keo": [],
+"eye": [
+{
+"o": [
+38,
+-79,
+26
+],
+"n": [
+-0.0,
+0,
+-1
+]
+}
+]
+},
+"rob13-bai01-kham-pha-co-cau": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:"
+],
+"mat": 1,
+"den": 0,
+"nc": 0,
+"size": [
+202,
+198,
+216
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+19,
+9,
+50
+],
+"n": [
+-0.0,
+1,
+-0.0
+]
+}
+]
+},
+"rob13-bai02-robot-nang-hang": {
+"xe": true,
+"motor": [
+"LeftMotor:4:",
+"RightMotor:1:",
+"Motor3:3:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+306,
+180,
+178
+],
+"banh": 3,
+"keo": [],
+"eye": []
+},
+"rob13-bai03-robot-da-nang": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:",
+"Motor3:3:"
+],
+"mat": 1,
+"den": 0,
+"nc": 0,
+"size": [
+241,
+157,
+322
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+19,
+9,
+50
+],
+"n": [
+-0.0,
+1,
+-0.0
+]
+}
+]
+},
+"rob13-bai05-he-thong-phan-loai": {
+"xe": false,
+"motor": [
+"Motor3:3:",
+"Motor1:1:",
+"Motor4:4:"
+],
+"mat": 1,
+"den": 0,
+"nc": 0,
+"size": [
+343,
+312,
+126
+],
+"banh": 0,
+"keo": [],
+"eye": [
+{
+"o": [
+20,
+-127,
+108
+],
+"n": [
+0,
+0,
+-1
+]
+}
+]
+},
+"rob13-bai06-chien-binh-tu-tinh": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:",
+"Motor3:3:"
+],
+"mat": 0,
+"den": 1,
+"nc": 0,
+"size": [
+382,
+192,
+211
+],
+"banh": 3,
+"keo": [],
+"eye": []
+},
+"rob13-bai07-su-menh-khong-trung": {
+"xe": false,
+"motor": [
+"Motor1:1:",
+"Motor4:4:",
+"Motor2:2:"
+],
+"mat": 0,
+"den": 0,
+"nc": 1,
+"size": [
+392,
+182,
+285
+],
+"banh": 2,
+"keo": [
+"Motor1"
+],
+"eye": []
+},
+"rob13-bai08-xe-buyt-tu-dong": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:",
+"Motor3:3:"
+],
+"mat": 1,
+"den": 1,
+"nc": 0,
+"size": [
+324,
+182,
+198
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+172,
+1,
+105
+],
+"n": [
+-1,
+0,
+-0.0
+]
+}
+]
+},
+"rob13-bai10-robot-don-dep": {
+"xe": true,
+"motor": [
+"Motor2:2:",
+"RightMotor:1:",
+"LeftMotor:4:"
+],
+"mat": 1,
+"den": 0,
+"nc": 1,
+"size": [
+176,
+292,
+218
+],
+"banh": 2,
+"keo": [],
+"eye": [
+{
+"o": [
+97,
+-1,
+130
+],
+"n": [
+1,
+-0.0,
+0.04
+]
+}
+]
+},
+"rob21-bai02-ty-le-truyen-dong": {
+"xe": false,
+"motor": [
+"Motor3:3:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+261,
+114,
+209
+],
+"banh": 0,
+"keo": [],
+"eye": []
+},
+"rob21-bai03-robot-tang-toc": {
+"xe": false,
+"motor": [
+"Motor3:3:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+312,
+152,
+124
+],
+"banh": 2,
+"keo": [
+"Motor3"
+],
+"eye": []
+},
+"rob21-bai05-dong-ho-khong-lo": {
+"xe": false,
+"motor": [
+"Motor3:3:",
+"Motor1:1:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+195,
+126,
+299
+],
+"banh": 0,
+"keo": [],
+"eye": []
+},
+"rob21-bai06-xe-dua-f1": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+279,
+178,
+217
+],
+"banh": 4,
+"keo": [],
+"eye": []
+},
+"rob21-bai07-xe-thu-gom-nguyen-lieu": {
+"xe": true,
+"motor": [
+"Motor3:3:",
+"LeftMotor:4:",
+"RightMotor:1:"
+],
+"mat": 1,
+"den": 1,
+"nc": 0,
+"size": [
+254,
+170,
+199
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+51,
+57,
+106
+],
+"n": [
+0,
+-1,
+0
+]
+}
+]
+},
+"rob21-bai08-xe-nang-hang-toi-uu": {
+"xe": true,
+"motor": [
+"Motor3:3:",
+"LeftMotor:4:",
+"RightMotor:1:"
+],
+"mat": 1,
+"den": 1,
+"nc": 0,
+"size": [
+267,
+216,
+287
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+94,
+57,
+194
+],
+"n": [
+-0.0,
+1,
+-0.0
+]
+}
+]
+},
+"rob21-bai10-su-menh-khan-cap": {
+"xe": false,
+"motor": [
+"Motor3:3:",
+"Motor1:1:",
+"Motor4:4:"
+],
+"mat": 0,
+"den": 1,
+"nc": 0,
+"size": [
+127,
+254,
+357
+],
+"banh": 4,
+"keo": [
+"Motor1"
+],
+"eye": []
+},
+"rob22-bai01-canh-tay-robot-p1": {
+"xe": false,
+"motor": [
+"Motor3:3:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+305,
+305,
+137
+],
+"banh": 0,
+"keo": [],
+"eye": []
+},
+"rob22-bai02-canh-tay-robot-p2": {
+"xe": false,
+"motor": [
+"Motor3:3:",
+"Motor1:1:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+305,
+305,
+169
+],
+"banh": 0,
+"keo": [],
+"eye": []
+},
+"rob22-bai03-can-cau": {
+"xe": false,
+"motor": [
+"Motor3:3:",
+"Motor1:1:",
+"Motor4:4:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+332,
+256,
+247
+],
+"banh": 0,
+"keo": [],
+"eye": []
+},
+"rob22-bai05-xe-nam-cham": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:",
+"Motor2:2:"
+],
+"mat": 0,
+"den": 0,
+"nc": 1,
+"size": [
+169,
+230,
+224
+],
+"banh": 2,
+"keo": [],
+"eye": []
+},
+"rob22-bai06-robot-sorter-p1": {
+"xe": false,
+"motor": [
+"Motor3:3:"
+],
+"mat": 1,
+"den": 0,
+"nc": 0,
+"size": [
+336,
+178,
+273
+],
+"banh": 0,
+"keo": [],
+"eye": [
+{
+"o": [
+118,
+-0.0,
+82
+],
+"n": [
+0,
+0,
+-1
+]
+}
+]
+},
+"rob22-bai07-robot-sorter-p2": {
+"xe": false,
+"motor": [
+"Motor3:3:",
+"Motor1:1:"
+],
+"mat": 1,
+"den": 0,
+"nc": 0,
+"size": [
+529,
+51,
+280
+],
+"banh": 0,
+"keo": [],
+"eye": [
+{
+"o": [
+161,
+0,
+102
+],
+"n": [
+0,
+0,
+-1
+]
+}
+]
+},
+"rob22-bai08-xe-van-chuyen": {
+"xe": true,
+"motor": [
+"LeftMotor:4:",
+"RightMotor:1:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+217,
+169,
+122
+],
+"banh": 4,
+"keo": [],
+"eye": []
+},
+"rob22-bai10-xe-hang-nang": {
+"xe": true,
+"motor": [
+"LeftMotor:4:",
+"RightMotor:1:",
+"Motor3:3:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+229,
+248,
+96
+],
+"banh": 4,
+"keo": [],
+"eye": []
+},
+"rob23-bai01-vong-quay-mat-troi": {
+"xe": false,
+"motor": [
+"Motor3:3:"
+],
+"mat": 0,
+"den": 1,
+"nc": 0,
+"size": [
+292,
+254,
+282
+],
+"banh": 0,
+"keo": [],
+"eye": []
+},
+"rob23-bai02-phao-dai-bat-kha-xam-pham": {
+"xe": false,
+"motor": [
+"Motor3:3:",
+"Motor1:1:"
+],
+"mat": 1,
+"den": 1,
+"nc": 0,
+"size": [
+331,
+157,
+186
+],
+"banh": 0,
+"keo": [],
+"eye": [
+{
+"o": [
+86,
+38,
+93
+],
+"n": [
+0,
+1,
+0
+]
+}
+]
+},
+"rob23-bai03-co-cau-grap": {
+"xe": true,
+"motor": [
+"RightMotor:1:",
+"LeftMotor:4:",
+"Motor3:3:"
+],
+"mat": 1,
+"den": 0,
+"nc": 0,
+"size": [
+223,
+279,
+191
+],
+"banh": 2,
+"keo": [],
+"eye": [
+{
+"o": [
+133,
+0,
+99
+],
+"n": [
+1,
+0,
+-0.0
+]
+}
+]
+},
+"rob23-bai05-canh-tay-tro-luc-tu-dong": {
+"xe": false,
+"motor": [
+"Motor3:3:"
+],
+"mat": 0,
+"den": 1,
+"nc": 0,
+"size": [
+229,
+119,
+291
+],
+"banh": 0,
+"keo": [],
+"eye": []
+},
+"rob23-bai06-bua-da-thuy-luc": {
+"xe": false,
+"motor": [
+"Motor3:3:",
+"Motor1:1:"
+],
+"mat": 0,
+"den": 0,
+"nc": 0,
+"size": [
+228,
+233,
+331
+],
+"banh": 0,
+"keo": [],
+"eye": []
+},
+"rob23-bai07-chinh-phuc-dai-duong": {
+"xe": true,
+"motor": [
+"LeftMotor:4:",
+"RightMotor:1:",
+"Motor3:3:"
+],
+"mat": 1,
+"den": 1,
+"nc": 0,
+"size": [
+332,
+173,
+309
+],
+"banh": 2,
+"keo": [],
+"eye": [
+{
+"o": [
+177,
+0,
+97
+],
+"n": [
+-0.56,
+-0.0,
+0.83
+]
+}
+]
+},
+"rob23-bai08-chinh-phuc-nui-cao": {
+"xe": false,
+"motor": [
+"Motor3:3:",
+"Motor1:1:"
+],
+"mat": 1,
+"den": 1,
+"nc": 0,
+"size": [
+247,
+175,
+228
+],
+"banh": 0,
+"keo": [],
+"eye": [
+{
+"o": [
+31,
+-0.0,
+135
+],
+"n": [
+-0.92,
+0,
+-0.39
+]
+}
+]
+},
+"rob23-bai10-thang-may-di-dong": {
+"xe": true,
+"motor": [
+"LeftMotor:4:",
+"RightMotor:1:",
+"Motor3:3:"
+],
+"mat": 1,
+"den": 1,
+"nc": 0,
+"size": [
+341,
+169,
+327
+],
+"banh": 4,
+"keo": [],
+"eye": [
+{
+"o": [
+44,
+-1,
+150
+],
+"n": [
+1,
+-0.0,
+0
+]
+}
+]
+}
+}

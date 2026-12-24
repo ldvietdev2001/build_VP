@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+	<title>ROB 2.3 · Bài 3 – Cơ cấu Grap – Xưởng sáng tạo – Lắp tự do</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link
+		href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Open+Sans:wght@400;600;700&family=Paytone+One&display=swap"
+		rel="stylesheet">
+	<link rel="stylesheet" href="../viewer/viewer.css?v=60709ba2">
+	<link rel="stylesheet" href="../viewer/bai-tap.css?v=780b87dd">
+</head>
+
+<body>
+	<div id="app">
+		<header>
+			<h1>ROB 2.3 · Bài 3 – Cơ cấu Grap</h1>
+			<span class="sub">Bài tập về nhà<br>Xưởng sáng tạo</span>
+		</header>
+		<aside id="panel"></aside>
+		<main>
+			<canvas id="c"></canvas>
+			<div class="steplabel" id="steplabel"></div>
+			<div class="floatbtns">
+				<button class="fb" id="bFull" title="Toàn màn hình (phím F)">⛶ Toàn màn hình</button>
+				<button class="fb" id="bPanel" title="Ẩn / hiện bảng câu hỏi để mô hình rộng hơn">☰ Ẩn hướng dẫn</button>
+				<button class="fb" id="bReplay">↻ Phát lại</button>
+				<button class="fb" id="bFade">◐ Làm mờ phần cũ</button>
+				<button class="fb" id="bView">⌖ Góc nhìn chuẩn</button>
+			</div>
+			<div class="hint"><span class="m">Kéo để xoay · cuộn để phóng to · chuột phải để dời</span><span class="t">1 ngón: xoay · 2 ngón: chụm để phóng to, kéo để dời</span></div>
+			<div id="loading">Đang tải mô hình…</div>
+		</main>
+		<footer>
+			<button class="nav ghost" id="bPrev">◀ TRƯỚC</button>
+			<div class="mid">
+				<div id="dots"></div>
+				<div class="track">
+					<div id="prog"></div>
+				</div>
+			</div>
+			<button class="nav" id="bNext">TIẾP ▶</button>
+		</footer>
+	</div>
+	<!-- BÀI TẬP: dùng chung: ../viewer/ · dữ liệu mô hình: model.json + model.bin cùng thư mục -->
+	<script src="../viewer/three.min.js?v=67adab13"></script>
+	<script src="../viewer/orbit-controls.js?v=6a76eba1"></script>
+	<script src="../viewer/khung.js?v=fd7d1a63"></script>
+	<script src="../viewer/xuong.js?v=da618de0"></script>
+</body>
+
+</html>

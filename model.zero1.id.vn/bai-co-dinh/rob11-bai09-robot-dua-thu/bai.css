@@ -1,0 +1,26 @@
+/* Robot đưa thư: sa bàn nhìn từ trên xuống, chương trình có ô chọn khối, thẻ phân loại lỗi. */
+.lab { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) }
+@media (min-width: 780px) { .lab { grid-template-columns: 300px minmax(0, 1fr) } }
+.map { position: relative; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #EAF6E4; display: grid; place-items: center }
+.map svg { width: 100%; max-width: 300px; height: auto; display: block }
+@media (max-width: 779px) { .map svg { max-height: 360px } }
+.luot { position: absolute; left: 8px; top: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .92); font-size: 13px; font-weight: 700 }
+#tram.do-tram { animation: do-tram .6s forwards; transform-box: fill-box; transform-origin: center bottom }
+@keyframes do-tram { 30% { transform: rotate(-10deg) } 100% { transform: rotate(-80deg) translateY(4px) } }
+.ram { font: 900 26px 'Paytone One', sans-serif; fill: #C9342A; stroke: #fff; stroke-width: 4px; paint-order: stroke }
+
+.ct { display: grid; gap: 6px; justify-items: start; padding: 12px; border: 2px dashed var(--line); border-radius: 16px; background: #FCFCFD }
+.ct .nhanh { display: grid; gap: 6px; justify-items: start; padding: 6px 0 6px 18px; margin-left: 8px; border-left: 10px solid var(--k-control); border-radius: 0 0 0 6px }
+.ct .k.control.cuoi { min-width: 90px; min-height: 14px; padding: 4px 12px; border-radius: 4px 10px 10px 10px }
+.ct .k.look { background: var(--k-look) }
+.ct .sense-o { display: inline-flex; padding: 2px; border-radius: 4px; background: var(--k-sense); clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%); padding: 3px 12px }
+.ct .sense-o select { background-color: #E8F8FD }
+.luot-kq { list-style: none; display: grid; gap: 8px; margin-top: 10px }
+.luot-kq li { padding: 10px 12px; border-radius: 12px; font-size: 14.5px }
+.luot-kq li.dung { background: var(--ok-soft); color: #0E5E35 }
+.luot-kq li.sai { background: var(--bad-soft); color: #8E2119 }
+
+/* vòng 3: thẻ tình huống */
+.case { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 16px; background: var(--y-soft); margin-bottom: 14px }
+.case svg { flex: none; width: 76px; height: 76px }
+.choice.text .ico { font-size: 26px; line-height: 1 }

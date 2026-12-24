@@ -1,0 +1,242 @@
+[
+  {
+    "slug": "rob11-bai01-kham-pha-vex-go",
+    "title": "ROB 1.1 · Bài 1 – Khám phá VEX GO",
+    "level": "ROB 1.1"
+  },
+  {
+    "slug": "rob11-bai02-cau-truc-robot",
+    "title": "ROB 1.1 · Bài 2 – Cấu trúc Robot",
+    "level": "ROB 1.1"
+  },
+  {
+    "slug": "rob11-bai03-ngon-co-thieng-lieng",
+    "title": "ROB 1.1 · Bài 3 – Ngọn cờ thiêng liêng",
+    "level": "ROB 1.1"
+  },
+  {
+    "slug": "rob11-bai05-xe-motor",
+    "title": "ROB 1.1 · Bài 5 – Xe Motor",
+    "level": "ROB 1.1"
+  },
+  {
+    "slug": "rob11-bai06-lam-chu-toc-do",
+    "title": "ROB 1.1 · Bài 6 – Làm chủ tốc độ",
+    "level": "ROB 1.1"
+  },
+  {
+    "slug": "rob11-bai07-tin-hieu-chuyen-dong",
+    "title": "ROB 1.1 · Bài 7 – Tín hiệu chuyển động",
+    "level": "ROB 1.1"
+  },
+  {
+    "slug": "rob11-bai08-tam-nhin-robot",
+    "title": "ROB 1.1 · Bài 8 – Tầm nhìn Robot",
+    "level": "ROB 1.1"
+  },
+  {
+    "slug": "rob11-bai10-xe-tu-van-hanh",
+    "title": "ROB 1.1 · Bài 10 – Xe tự vận hành",
+    "level": "ROB 1.1"
+  },
+  {
+    "slug": "rob12-bai01-tho-san-con-trung",
+    "title": "ROB 1.2 · Bài 1 – Thợ săn côn trùng",
+    "level": "ROB 1.2"
+  },
+  {
+    "slug": "rob12-bai02-kham-pha-the-gioi",
+    "title": "ROB 1.2 · Bài 2 – Khám phá thế giới",
+    "level": "ROB 1.2"
+  },
+  {
+    "slug": "rob12-bai03-xe-phat-tin-hieu",
+    "title": "ROB 1.2 · Bài 3 – Xe phát tín hiệu",
+    "level": "ROB 1.2"
+  },
+  {
+    "slug": "rob12-bai05-suc-manh-vo-hinh",
+    "title": "ROB 1.2 · Bài 5 – Sức mạnh vô hình",
+    "level": "ROB 1.2"
+  },
+  {
+    "slug": "rob12-bai06-co-may-thu-gom",
+    "title": "ROB 1.2 · Bài 6 – Cỗ máy thu gom",
+    "level": "ROB 1.2"
+  },
+  {
+    "slug": "rob12-bai07-cu-va-cham-tu-tinh",
+    "title": "ROB 1.2 · Bài 7 – Cú va chạm từ tính",
+    "level": "ROB 1.2"
+  },
+  {
+    "slug": "rob12-bai08-khoa-muc-tieu",
+    "title": "ROB 1.2 · Bài 8 – Khoá mục tiêu",
+    "level": "ROB 1.2"
+  },
+  {
+    "slug": "rob12-bai10-co-may-toan-nang",
+    "title": "ROB 1.2 · Bài 10 – Cỗ máy toàn năng",
+    "level": "ROB 1.2"
+  },
+  {
+    "slug": "rob13-bai01-kham-pha-co-cau",
+    "title": "ROB 1.3 · Bài 1 – Ôn tập · Khám phá cơ cấu",
+    "level": "ROB 1.3"
+  },
+  {
+    "slug": "rob13-bai02-robot-nang-hang",
+    "title": "ROB 1.3 · Bài 2 – Robot nâng hàng",
+    "level": "ROB 1.3"
+  },
+  {
+    "slug": "rob13-bai03-robot-da-nang",
+    "title": "ROB 1.3 · Bài 3 – Robot đa năng",
+    "level": "ROB 1.3"
+  },
+  {
+    "slug": "rob13-bai05-he-thong-phan-loai",
+    "title": "ROB 1.3 · Bài 5 – Hệ thống phân loại",
+    "level": "ROB 1.3"
+  },
+  {
+    "slug": "rob13-bai06-chien-binh-tu-tinh",
+    "title": "ROB 1.3 · Bài 6 – Chiến binh từ tính",
+    "level": "ROB 1.3"
+  },
+  {
+    "slug": "rob13-bai07-su-menh-khong-trung",
+    "title": "ROB 1.3 · Bài 7 – Sứ mệnh không trung",
+    "level": "ROB 1.3"
+  },
+  {
+    "slug": "rob13-bai08-xe-buyt-tu-dong",
+    "title": "ROB 1.3 · Bài 8 – Xe buýt tự động",
+    "level": "ROB 1.3"
+  },
+  {
+    "slug": "rob13-bai10-robot-don-dep",
+    "title": "ROB 1.3 · Bài 10 – Robot dọn dẹp",
+    "level": "ROB 1.3"
+  },
+  {
+    "slug": "rob21-bai01-kham-pha-banh-rang",
+    "title": "ROB 2.1 · Bài 1 – Khám phá bánh răng",
+    "level": "ROB 2.1"
+  },
+  {
+    "slug": "rob21-bai02-ty-le-truyen-dong",
+    "title": "ROB 2.1 · Bài 2 – Tỷ lệ truyền động",
+    "level": "ROB 2.1"
+  },
+  {
+    "slug": "rob21-bai03-robot-tang-toc",
+    "title": "ROB 2.1 · Bài 3 – Robot tăng tốc",
+    "level": "ROB 2.1"
+  },
+  {
+    "slug": "rob21-bai05-dong-ho-khong-lo",
+    "title": "ROB 2.1 · Bài 5 – Đồng hồ khổng lồ",
+    "level": "ROB 2.1"
+  },
+  {
+    "slug": "rob21-bai06-xe-dua-f1",
+    "title": "ROB 2.1 · Bài 6 – Xe đua F1",
+    "level": "ROB 2.1"
+  },
+  {
+    "slug": "rob21-bai07-xe-thu-gom-nguyen-lieu",
+    "title": "ROB 2.1 · Bài 7 – Xe thu gom nguyên liệu",
+    "level": "ROB 2.1"
+  },
+  {
+    "slug": "rob21-bai08-xe-nang-hang-toi-uu",
+    "title": "ROB 2.1 · Bài 8 – Xe nâng hàng tối ưu",
+    "level": "ROB 2.1"
+  },
+  {
+    "slug": "rob21-bai10-su-menh-khan-cap",
+    "title": "ROB 2.1 · Bài 10 – Sứ mệnh khẩn cấp",
+    "level": "ROB 2.1"
+  },
+  {
+    "slug": "rob22-bai01-canh-tay-robot-p1",
+    "title": "ROB 2.2 · Bài 1 – Cánh tay robot (P1)",
+    "level": "ROB 2.2"
+  },
+  {
+    "slug": "rob22-bai02-canh-tay-robot-p2",
+    "title": "ROB 2.2 · Bài 2 – Cánh tay robot (P2)",
+    "level": "ROB 2.2"
+  },
+  {
+    "slug": "rob22-bai03-can-cau",
+    "title": "ROB 2.2 · Bài 3 – Cần cẩu",
+    "level": "ROB 2.2"
+  },
+  {
+    "slug": "rob22-bai05-xe-nam-cham",
+    "title": "ROB 2.2 · Bài 5 – Xe nam châm",
+    "level": "ROB 2.2"
+  },
+  {
+    "slug": "rob22-bai06-robot-sorter-p1",
+    "title": "ROB 2.2 · Bài 6 – Robot Sorter (P1)",
+    "level": "ROB 2.2"
+  },
+  {
+    "slug": "rob22-bai07-robot-sorter-p2",
+    "title": "ROB 2.2 · Bài 7 – Robot Sorter (P2)",
+    "level": "ROB 2.2"
+  },
+  {
+    "slug": "rob22-bai08-xe-van-chuyen",
+    "title": "ROB 2.2 · Bài 8 – Xe vận chuyển",
+    "level": "ROB 2.2"
+  },
+  {
+    "slug": "rob22-bai10-xe-hang-nang",
+    "title": "ROB 2.2 · Bài 10 – Xe hạng nặng",
+    "level": "ROB 2.2"
+  },
+  {
+    "slug": "rob23-bai01-vong-quay-mat-troi",
+    "title": "ROB 2.3 · Bài 1 – Vòng quay mặt trời",
+    "level": "ROB 2.3"
+  },
+  {
+    "slug": "rob23-bai02-phao-dai-bat-kha-xam-pham",
+    "title": "ROB 2.3 · Bài 2 – Pháo đài bất khả xâm phạm",
+    "level": "ROB 2.3"
+  },
+  {
+    "slug": "rob23-bai03-co-cau-grap",
+    "title": "ROB 2.3 · Bài 3 – Cơ cấu Grap",
+    "level": "ROB 2.3"
+  },
+  {
+    "slug": "rob23-bai05-canh-tay-tro-luc-tu-dong",
+    "title": "ROB 2.3 · Bài 5 – Cánh tay trợ lực tự động",
+    "level": "ROB 2.3"
+  },
+  {
+    "slug": "rob23-bai06-bua-da-thuy-luc",
+    "title": "ROB 2.3 · Bài 6 – Búa đá thuỷ lực",
+    "level": "ROB 2.3"
+  },
+  {
+    "slug": "rob23-bai07-chinh-phuc-dai-duong",
+    "title": "ROB 2.3 · Bài 7 – Chinh phục đại dương",
+    "level": "ROB 2.3"
+  },
+  {
+    "slug": "rob23-bai08-chinh-phuc-nui-cao",
+    "title": "ROB 2.3 · Bài 8 – Chinh phục núi cao",
+    "level": "ROB 2.3"
+  },
+  {
+    "slug": "rob23-bai10-thang-may-di-dong",
+    "title": "ROB 2.3 · Bài 10 – Thang máy di động",
+    "level": "ROB 2.3"
+  }
+]

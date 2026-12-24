@@ -1,0 +1,20 @@
+{
+  "name": "zero1-model-library",
+  "private": true,
+  "description": "Thư viện hướng dẫn lắp mô hình 3D VEX GO + lớp học / chấm bài tập về nhà — bản bán riêng (Cloudflare Pages + D1 + R2)",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "nodemon --watch serve.mjs --watch model-server.mjs --watch local-db.mjs --watch local-files.mjs --watch accounts.sql --watch model.zero1.id.vn/_worker.js --ext mjs,js,sql serve.mjs",
+    "admin": "node create-admin.mjs",
+    "build": "node tach-mo-hinh.mjs",
+    "sync": "node dong-bo.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "demo": "node lop-demo.mjs"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

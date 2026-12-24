@@ -1,0 +1,368 @@
+// Lớp học & bài tập về nhà (_worker.js/lms/): hàm thuần (số điện thoại, lịch, Excel) và cả luồng qua HTTP —
+// đăng nhập bằng số điện thoại, phân quyền 5 vai trò, bài chỉ mở sau buổi học, nộp bài (cả file), chấm bài, tạo lớp, nhận học sinh.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
+import { openAccounts } from '../local-db.mjs';
+import { openFiles } from '../local-files.mjs';
+import { startModelServer } from '../model-server.mjs';
+import { hashPassword } from '../model.zero1.id.vn/_worker.js/password.js';
+import { normalizePhone, generatePassword } from '../model.zero1.id.vn/_worker.js/lms/tai-khoan.js';
+import { birthDate, dateInput, fromVn, parts } from '../model.zero1.id.vn/_worker.js/lms/time.js';
+import { buildSchedule, isOpen } from '../model.zero1.id.vn/_worker.js/lms/classes.js';
+import { COURSES, homeworkOf } from '../model.zero1.id.vn/_worker.js/lms/courses.js';
+import { readXlsx, writeXlsx } from '../model.zero1.id.vn/_worker.js/lms/xlsx.js';
+import { TEMPLATE_COLUMNS, parseImport, templateBytes } from '../model.zero1.id.vn/_worker.js/lms/students.js';
+import { suggestScore } from '../model.zero1.id.vn/_worker.js/lms/homework.js';
+
+// ---------------- hàm thuần ----------------
+test('số điện thoại phụ huynh: chuẩn hoá về 0xxxxxxxxx, sai thì null; mật khẩu cấp đủ 10 ký tự', () => {
+  assert.equal(normalizePhone('+84 912 000 001'), '0912000001');
+  assert.equal(normalizePhone('84912000001'), '0912000001');
+  assert.equal(normalizePhone('912000001'), '0912000001');   // Excel bỏ số 0 đầu
+  assert.equal(normalizePhone('0212000001'), null);
+  assert.equal(normalizePhone('abc'), null);
+  assert.match(generatePassword(), /^[a-z2-9]{10}$/);
+});
+
+test('ngày sinh, giờ Việt Nam, lịch 14 buổi T3 + T5', () => {
+  assert.equal(birthDate('5/3/2018'), '2018-03-05');
+  assert.equal(birthDate('43223'), '2018-05-03');
+  assert.equal(birthDate(''), '');
+  assert.equal(birthDate('31/02/2018'), null);
+  assert.equal(fromVn('2026-12-01', '18:00'), Date.UTC(2026, 11, 1, 11) / 1000);
+  assert.equal(fromVn('2026-02-31', '18:00'), null);
+  const slots = buildSchedule('2026-12-01', '18:00', 120, 14, new Set([2, 4]));
+  assert.equal(slots.length, 14);
+  assert.ok(slots.every(([s, e]) => e - s === 7200 && [2, 4].includes(parts(s).wd) && parts(s).hh === 18));
+  assert.equal(slots[13][0], Date.UTC(2027, 0, 14, 11) / 1000);
+  assert.equal(isOpen({ open_now: 0, ends_at: 1000 }, 999), false);
+  assert.equal(isOpen({ open_now: 1, ends_at: 1000 }, 0), true);
+});
+
+test('bài của từng buổi: 48 bài btvn theo syllabus + 2 bài cố định ROB 1.1 buổi 4, 9', () => {
+  assert.equal(Object.keys(COURSES).length, 6);
+  assert.equal(homeworkOf('rob11', 4).url, '/bai-co-dinh/rob11-bai04-ky-su-cot-co/');
+  assert.equal(homeworkOf('rob11', 9).url, '/bai-co-dinh/rob11-bai09-robot-dua-thu/');
+  assert.match(homeworkOf('rob11', 1).url, /^\/btvn\/rob11-bai01-/);
+  assert.equal(homeworkOf('rob12', 4), null);
+  let n = 0;
+  for (const code of Object.keys(COURSES)) for (let no = 1; no <= 14; no++) if (homeworkOf(code, no)?.kind === 'btvn') n++;
+  assert.equal(n, 48);
+  assert.equal(suggestScore([{ activity: 'trac-nghiem', stars: 12, maxStars: 12 }]), 10);
+});
+
+test('Excel: file mẫu đọc lại được; nhập báo dòng lỗi, trùng dòng; CSV được, .xls báo rõ', async () => {
+  const head = (await readXlsx(templateBytes(), 'Học sinh')).find(r => r?.[0] === 'STT');
+  assert.deepEqual(head, TEMPLATE_COLUMNS.map(c => c.header));
+  const bytes = writeXlsx([{ name: 'Học sinh', columns: TEMPLATE_COLUMNS, rows: [
+    [1, 'Lê Bảo An', '12/04/2018', 'Lê Văn Hùng', '0912 345 678', ''],
+    [2, 'Trần Mai', '43223', '', '987654321', 'dị ứng'],
+    [3, '', '', '', '0912345679', ''],
+    [4, 'Lê Bảo An', '', '', '0912345678', ''],
+    [5, 'Hà Vy', '', '', '12345', ''],
+  ] }]);
+  const rows = await parseImport(new File([bytes], 'lop.xlsx'));
+  assert.deepEqual(rows.filter(r => !r.errors.length).map(r => [r.name, r.phone, r.birth]), [['Lê Bảo An', '0912345678', '2018-04-12'], ['Trần Mai', '0987654321', '2018-05-03']]);
+  assert.match(rows[2].errors.join(), /thiếu tên/);
+  assert.match(rows[3].errors.join(), /trùng/);
+  assert.match(rows[4].errors.join(), /không hợp lệ/);
+  const csv = 'Họ và tên học sinh,Số điện thoại phụ huynh\nNgô Minh,0912000009\n';
+  assert.equal((await parseImport(new File([csv], 'ds.csv')))[0].phone, '0912000009');
+  await assert.rejects(parseImport(new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])], 'cu.xls')), /\.xls/);
+});
+
+test('CSDL cũ (role chưa có staff / parent) được nâng cấp, không ai bị đăng xuất', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'zero1-model-lop-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, 'old.sqlite');
+  const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
+  const old = new DatabaseSync(file);
+  old.exec(`PRAGMA foreign_keys=ON;
+    CREATE TABLE accounts (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL COLLATE NOCASE UNIQUE, password_hash TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('dev', 'admin', 'teacher')), status TEXT NOT NULL CHECK (status IN ('pending', 'active', 'disabled')),
+      version INTEGER NOT NULL DEFAULT 1, banned_at INTEGER, banned_by TEXT);
+    CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, version INTEGER NOT NULL, expires INTEGER NOT NULL);
+    INSERT INTO accounts VALUES ('a1','A','a@example.test','x','teacher','active',2,NULL,NULL);
+    INSERT INTO sessions VALUES ('t1','a1',2,9999999999);`);
+  old.close();
+  const db = openAccounts(file);
+  try {
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sessions').first().n, 1);
+    assert.equal(db.prepare('SELECT version FROM accounts WHERE id=?').bind('a1').first().version, 2);
+    db.prepare("INSERT INTO accounts(id,name,email,password_hash,role,status) VALUES('p1','P','0912000001','x','parent','active')").run();
+    db.prepare("INSERT INTO classes(id,name,course,teacher_id,created_at) VALUES('c1','L','rob11','a1',1)").run();
+  } finally { db.close(); }
+  openAccounts(file).close();   // mở lại: không chạy nâng cấp lần nữa
+});
+
+// ---------------- cả luồng qua HTTP ----------------
+const PASSWORD = 'Zero1@2026';
+let server, base, dir, db, previousDb;
+const ids = {};
+
+before(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'zero1-model-lop-http-'));
+  previousDb = process.env.MODEL_DB_PATH;
+  process.env.MODEL_DB_PATH = join(dir, 'test.sqlite');
+  db = openAccounts();
+  const now = Math.floor(Date.now() / 1000), hash = await hashPassword(PASSWORD);
+  const user = (key, name, login, role) => {
+    ids[key] = crypto.randomUUID();
+    db.prepare("INSERT INTO accounts(id,name,email,password_hash,role,status) VALUES(?,?,?,?,?,'active')").bind(ids[key], name, login, hash, role).run();
+  };
+  user('admin', 'Quản trị', 'admin@t.vn', 'admin');
+  user('staff', 'Nhân sự', 'staff@t.vn', 'staff');
+  user('lan', 'GV Lan', 'lan@t.vn', 'teacher');
+  user('minh', 'GV Minh', 'minh@t.vn', 'teacher');
+  user('ph1', 'PH Một', '0912000001', 'parent');
+  user('ph2', 'PH Hai', '0912000002', 'parent');
+  // lớp ROB 1.1 của cô Lan, học mỗi ngày từ 6 ngày trước → buổi 1–5 đã xong, buổi 9 chưa tới
+  ids.cls = crypto.randomUUID();
+  db.prepare('INSERT INTO classes(id,name,course,teacher_id,staff_id,created_at) VALUES(?,?,?,?,?,?)').bind(ids.cls, 'Lớp thử', 'rob11', ids.lan, ids.staff, now).run();
+  ids.meet = {};
+  for (const [i, [s, e]] of buildSchedule(dateInput(now - 6 * 86400), '08:00', 60, 14, new Set([0, 1, 2, 3, 4, 5, 6])).entries()) {
+    ids.meet[i + 1] = crypto.randomUUID();
+    db.prepare('INSERT INTO meetings(id,class_id,no,starts_at,ends_at) VALUES(?,?,?,?,?)').bind(ids.meet[i + 1], ids.cls, i + 1, s, e).run();
+  }
+  for (const [key, parent, name] of [['an', 'ph1', 'Lê An'], ['binh', 'ph2', 'Hà Bình']]) {
+    ids[key] = crypto.randomUUID();
+    db.prepare('INSERT INTO students(id,name,created_at) VALUES(?,?,?)').bind(ids[key], name, now).run();
+    db.prepare('INSERT INTO guardians(parent_id,student_id) VALUES(?,?)').bind(ids[parent], ids[key]).run();
+    db.prepare('INSERT INTO enrollments(class_id,student_id,joined_at) VALUES(?,?,?)').bind(ids.cls, ids[key], now).run();
+  }
+  server = startModelServer(fileURLToPath(new URL('../model.zero1.id.vn/', import.meta.url)), 0,
+    { '.html': 'text/html', '.json': 'application/json', '.js': 'text/javascript', '.css': 'text/css' }, false, { MODEL_FILES: openFiles(join(dir, 'tep')) });
+  await once(server, 'listening');
+  base = 'http://127.0.0.1:' + server.address().port;
+});
+
+after(async () => {
+  await new Promise(r => server.close(r));
+  db.close();
+  if (previousDb === undefined) delete process.env.MODEL_DB_PATH;
+  else process.env.MODEL_DB_PATH = previousDb;
+  await rm(dir, { recursive: true, force: true });
+});
+
+const go = (path, { cookie, method = 'GET', body, origin = true } = {}) => fetch(base + path, {
+  method, body, redirect: 'manual', headers: { ...(cookie ? { cookie } : {}), ...(method !== 'GET' && origin ? { origin: base } : {}) },
+});
+const form = obj => new URLSearchParams(obj);
+const cookies = {};
+async function as(who, password = PASSWORD) {
+  if (cookies[who]) return cookies[who];
+  const r = await go('/dang-nhap', { method: 'POST', body: form({ email: who, password, next: '/' }) });
+  assert.equal(r.status, 303, 'đăng nhập ' + who);
+  return (cookies[who] = r.headers.get('set-cookie').split(';')[0]);
+}
+function submission(result, files = []) {
+  const f = new FormData();
+  f.set('ket-qua', JSON.stringify(result));
+  for (const [name, bytes] of files) f.append('tep', new Blob([bytes]), name);
+  return f;
+}
+const quiz = { type: 'zero1-btvn', activity: 'trac-nghiem', summary: 'Thử thách: 9/12★ · đúng 9 câu', code: 'AB12', stars: 9, maxStars: 12, seconds: 300 };
+const lap = { type: 'zero1-btvn', activity: 'tu-lap', summary: 'Tự lắp robot: 3/3★ · 20 chi tiết đúng', code: 'A3XY', stars: 3, maxStars: 3, seconds: 400 };
+
+test('chưa đăng nhập: lớp học và thư viện bài tập (btvn/, bài cố định) bị chặn; chỉ css/js lớp học công khai', async () => {
+  assert.equal((await go('/lop')).headers.get('location'), '/dang-nhap?next=%2Flop');
+  assert.equal((await go('/lms/app.css')).status, 200);
+  assert.equal((await go('/bai-co-dinh/rob11-bai04-ky-su-cot-co/')).status, 303);
+  assert.equal((await go('/bai-co-dinh/rob11-bai04-ky-su-cot-co/', { cookie: await as('0912000001') })).status, 200);
+  assert.equal((await go('/btvn/')).headers.get('location'), '/dang-nhap?next=%2Fbtvn%2F');
+  assert.equal((await go('/luyen-them')).status, 303);
+  assert.equal((await go(`/api/nop/${ids.meet[1]}/${ids.an}`, { method: 'POST', body: submission(quiz) })).status, 401);
+  assert.equal((await go(`/api/nop/${ids.meet[1]}/${ids.an}`, { method: 'POST', body: submission(quiz), origin: false })).status, 403);
+});
+
+test('phụ huynh đăng nhập bằng số điện thoại (viết kiểu nào cũng được), vào thẳng trang con, không xem được thư viện', async () => {
+  const r = await go('/dang-nhap', { method: 'POST', body: form({ email: '+84 912 000 001', password: PASSWORD, next: '/' }) });
+  assert.equal(r.headers.get('location'), '/con');
+  assert.match(r.headers.get('set-cookie'), /Max-Age=5184000/);
+  const ph = await as('0912000001');
+  assert.equal((await go('/', { cookie: ph })).headers.get('location'), '/con');
+  assert.equal((await go('/rob11-bai01-kham-pha-vex-go/', { cookie: ph })).headers.get('location'), '/con');
+  assert.equal((await go('/rob11-bai01-kham-pha-vex-go/model.json', { cookie: ph })).status, 404);
+  assert.equal((await go('/quan-tri', { cookie: ph })).headers.get('location'), '/con');
+  assert.equal((await go('/lop', { cookie: ph })).status, 404);
+  assert.equal((await go('/doi-mat-khau', { cookie: ph })).status, 200);
+});
+
+test('phân quyền: giáo viên chỉ lớp mình; nhân sự quản lý lớp nhưng không quản trị tài khoản', async () => {
+  assert.equal((await go('/', { cookie: await as('lan@t.vn') })).status, 200);   // giáo viên vẫn mở thư viện
+  assert.equal((await go(`/lop/${ids.cls}`, { cookie: await as('lan@t.vn') })).status, 200);
+  assert.notEqual((await go(`/lop/${ids.cls}`, { cookie: await as('minh@t.vn') })).status, 200);
+  assert.equal((await go('/lop/them', { cookie: await as('lan@t.vn') })).status, 403);
+  assert.equal((await go('/lop/them', { cookie: await as('staff@t.vn') })).status, 200);
+  assert.equal((await go('/quan-tri', { cookie: await as('staff@t.vn') })).status, 403);
+  assert.equal((await go('/con', { cookie: await as('lan@t.vn') })).status, 403);
+});
+
+test('phụ huynh: chỉ thấy con mình, bài chưa tới buổi thì chưa mở', async () => {
+  const ph = await as('0912000001');
+  const page = await (await go(`/con/${ids.an}`, { cookie: ph })).text();
+  assert.match(page, new RegExp(`/lam/${ids.meet[1]}/${ids.an}`));
+  assert.doesNotMatch(page, new RegExp(`/lam/${ids.meet[9]}/`));
+  assert.equal((await go(`/con/${ids.binh}`, { cookie: ph })).status, 404);
+  assert.equal((await go(`/lam/${ids.meet[1]}/${ids.an}`, { cookie: ph })).status, 200);
+  assert.notEqual((await go(`/lam/${ids.meet[9]}/${ids.an}`, { cookie: ph })).status, 200);
+});
+
+test('nộp bài: kết quả thử thách; sai định dạng, bài chưa mở, con người khác đều bị từ chối', async () => {
+  const ph = await as('0912000001');
+  const ok = await go(`/api/nop/${ids.meet[1]}/${ids.an}`, { cookie: ph, method: 'POST', body: submission(quiz) });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).results.length, 1);
+  assert.equal((await go(`/api/nop/${ids.meet[1]}/${ids.an}`, { cookie: ph, method: 'POST', body: submission({ ...quiz, summary: 'linh tinh' }) })).status, 400);
+  assert.notEqual((await go(`/api/nop/${ids.meet[9]}/${ids.an}`, { cookie: ph, method: 'POST', body: submission(quiz) })).status, 200);
+  assert.equal((await go(`/api/nop/${ids.meet[1]}/${ids.binh}`, { cookie: ph, method: 'POST', body: submission(quiz) })).status, 404);
+});
+
+test('nộp bài Lập trình: ảnh PNG + file dự án lưu R2; giáo viên lớp tải được, người khác thì không; nộp lại chỉ thay ảnh', async () => {
+  const ph = await as('0912000001');
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const project = new TextEncoder().encode(JSON.stringify({ zero1Xuong: 1, robot: [] }));
+  const code = { type: 'zero1-btvn-nop', activity: 'lap-trinh', summary: 'Lập trình: robot của em' };
+  const url = `/api/nop/${ids.meet[1]}/${ids.an}`;
+  assert.equal((await go(url, { cookie: ph, method: 'POST', body: submission(lap) })).status, 200);   // bài làm lần lượt: Thử thách (test trên) → Tự lắp → Lập trình
+  assert.equal((await go(url, { cookie: ph, method: 'POST', body: submission(code) })).status, 400);
+  assert.equal((await go(url, { cookie: ph, method: 'POST', body: submission(code, [['a.png', new Uint8Array(20)]]) })).status, 400);
+  assert.equal((await go(url, { cookie: ph, method: 'POST', body: submission(code, [['robot.png', png], ['robot.zero1.json', project]]) })).status, 200);
+  const files = () => JSON.parse(db.prepare('SELECT files FROM submissions WHERE meeting_id=? AND student_id=?').bind(ids.meet[1], ids.an).first().files);
+  assert.equal(files().length, 2);
+  const fileUrl = `/tep/${ids.meet[1]}/${ids.an}/${files().find(f => f.kind === 'anh').id}`;
+  const got = await go(fileUrl, { cookie: await as('lan@t.vn') });
+  assert.equal(got.status, 200);
+  assert.deepEqual(new Uint8Array(await got.arrayBuffer()), png);
+  assert.notEqual((await go(fileUrl, { cookie: await as('0912000002') })).status, 200);
+  assert.notEqual((await go(fileUrl, { cookie: await as('minh@t.vn') })).status, 200);
+  await go(url, { cookie: ph, method: 'POST', body: submission(code, [['robot2.png', png]]) });
+  assert.deepEqual(files().map(f => f.kind).sort(), ['anh', 'du-an']);
+  assert.equal(files().find(f => f.kind === 'anh').name, 'robot2.png');
+});
+
+test('chấm bài: chỉ giáo viên của lớp, điểm bước 0,5; phụ huynh thấy điểm và nhận xét', async () => {
+  const url = `/lop/${ids.cls}/buoi/1/hs/${ids.an}`;
+  const lan = await as('lan@t.vn');
+  assert.equal((await go(url, { cookie: await as('staff@t.vn'), method: 'POST', body: form({ score: '9', comment: 'x' }) })).status, 403);
+  assert.equal((await go(url, { cookie: lan, method: 'POST', body: form({ score: '9,3' }) })).status, 200);   // báo lỗi, chưa lưu
+  assert.equal((await go(url, { cookie: lan, method: 'POST', body: form({ score: '9,5', comment: 'Robot chắc chắn, giỏi lắm!' }) })).status, 303);
+  const row = db.prepare('SELECT score, comment, graded_by FROM submissions WHERE meeting_id=? AND student_id=?').bind(ids.meet[1], ids.an).first();
+  assert.deepEqual({ ...row }, { score: 9.5, comment: 'Robot chắc chắn, giỏi lắm!', graded_by: ids.lan });
+  const page = await (await go(`/con/${ids.an}`, { cookie: await as('0912000001') })).text();
+  assert.match(page, /9,5/);
+  assert.match(page, /Robot chắc chắn, giỏi lắm!/);
+});
+
+test('giáo viên mở bài sớm: phụ huynh làm được ngay', async () => {
+  assert.equal((await go(`/lop/${ids.cls}/buoi/9/sua`, { cookie: await as('lan@t.vn'), method: 'POST', body: form({ 'mo-ngay': '1' }) })).status, 303);
+  assert.equal((await go(`/lam/${ids.meet[9]}/${ids.an}`, { cookie: await as('0912000001') })).status, 200);
+});
+
+test('nhân sự: tạo lớp đủ buổi; thêm học sinh tạo tài khoản phụ huynh đăng nhập được, số đã có thì dùng lại', async () => {
+  const staff = await as('staff@t.vn');
+  const body = form({ name: 'Lớp mới', course: 'rob12', teacher: ids.minh, staff: ids.staff, start: '2027-01-04', time: '17:30', minutes: '90', count: '14' });
+  body.append('weekdays', '1'); body.append('weekdays', '3');
+  const r = await go('/lop/them', { cookie: staff, method: 'POST', body });
+  assert.equal(r.status, 303);
+  const id = /\/lop\/([a-f0-9-]{36})/.exec(r.headers.get('location'))[1];
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM meetings WHERE class_id=?').bind(id).first().n, 14);
+  const added = await go(`/lop/${id}/hoc-sinh/them`, { cookie: staff, method: 'POST', body: form({ name: 'Ngô Minh', phone: '+84 912 000 099', parentName: 'Ngô Hà' }) });
+  assert.equal(added.status, 200);
+  const password = /class="pw">([a-z2-9]{10})</.exec(await added.text())[1];
+  assert.equal(db.prepare("SELECT role, status FROM accounts WHERE email='0912000099'").first().role, 'parent');
+  assert.equal((await go('/dang-nhap', { method: 'POST', body: form({ email: '0912000099', password, next: '/' }) })).headers.get('location'), '/con');
+  const again = await go(`/lop/${id}/hoc-sinh/them`, { cookie: staff, method: 'POST', body: form({ name: 'Lê An 2', phone: '0912000001' }) });
+  assert.equal(again.status, 303);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE email='0912000001'").first().n, 1);
+});
+
+test('admin thêm nhân sự phụ trách ở /quan-tri; xoá giáo viên thì lớp chỉ mất giáo viên', async () => {
+  const admin = await as('admin@t.vn');
+  const r = await go('/quan-tri/them', { cookie: admin, method: 'POST', body: form({ name: 'Nhân sự mới', email: 'ns2@t.vn', password: 'MatKhau@2026', status: 'active', role: 'staff' }) });
+  assert.equal(r.status, 303);
+  assert.equal(db.prepare("SELECT role FROM accounts WHERE email='ns2@t.vn'").first().role, 'staff');
+  assert.equal((await go('/lop/them', { cookie: await as('ns2@t.vn', 'MatKhau@2026') })).status, 200);
+  assert.equal((await go('/quan-tri/them', { cookie: admin, method: 'POST', body: form({ name: 'X', email: 'x@t.vn', password: 'MatKhau@2026', status: 'active', role: 'admin' }) })).status, 400);
+  assert.match(await (await go('/quan-tri', { cookie: admin })).text(), /ns2@t\.vn/);
+  assert.doesNotMatch(await (await go('/quan-tri', { cookie: admin })).text(), /0912000001/);   // phụ huynh không nằm trong danh sách
+  assert.equal((await go(`/quan-tri/${ids.minh}/xoa`, { cookie: admin, method: 'POST', body: form({}) })).status, 303);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM classes WHERE name='Lớp mới' AND teacher_id IS NULL").first().n, 1);
+});
+
+test('luyện thêm (gộp từ /btvn/): phụ huynh làm bài bất kỳ, tự nộp; giáo viên lớp xem được, người khác thì không', async () => {
+  const ph = await as('0912000001');
+  assert.equal((await go('/btvn/', { cookie: ph })).headers.get('location'), '/luyen-them');
+  // phụ huynh này đã có 2 con (test nhân sự thêm "Lê An 2" cùng số): chọn con trước
+  assert.match(await (await go('/luyen-them', { cookie: ph })).text(), new RegExp(`/con/${ids.an}/luyen-them"`));
+  assert.equal((await go('/luyen-them', { cookie: await as('0912000002') })).headers.get('location'), `/con/${ids.binh}/luyen-them`);
+  const list = await (await go(`/con/${ids.an}/luyen-them`, { cookie: ph })).text();
+  assert.match(list, /Khoá con đang học/);
+  assert.match(list, new RegExp(`/con/${ids.an}/luyen-them/rob21-bai01-`));        // cả khoá con chưa học
+  assert.match(list, new RegExp(`/con/${ids.an}/luyen-them/xuong-tu-do"`));
+  assert.equal((await go(`/con/${ids.binh}/luyen-them`, { cookie: ph })).status, 404);
+  const slug = 'rob21-bai01-kham-pha-banh-rang';
+  assert.match(await (await go(`/con/${ids.an}/luyen-them/${slug}`, { cookie: ph })).text(), new RegExp(`data-nop="/api/luyen/${ids.an}/${slug}"`));
+  assert.equal((await go(`/con/${ids.an}/luyen-them/khong-co-bai-nay`, { cookie: ph })).status, 404);
+  assert.equal((await go(`/api/luyen/${ids.an}/${slug}`, { cookie: ph, method: 'POST', body: submission(quiz) })).status, 200);
+  assert.equal((await go(`/api/luyen/${ids.binh}/${slug}`, { cookie: ph, method: 'POST', body: submission(quiz) })).status, 404);
+  // Xưởng tự do: ảnh + file dự án
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const project = new TextEncoder().encode(JSON.stringify({ zero1Xuong: 1, robot: [] }));
+  const code = { type: 'zero1-btvn-nop', activity: 'lap-trinh', summary: 'Lập trình: xe tự chế' };
+  assert.equal((await go(`/api/luyen/${ids.an}/xuong-tu-do`, { cookie: ph, method: 'POST', body: submission(code, [['xe.png', png], ['xe.zero1.json', project]]) })).status, 200);
+  assert.match(await (await go(`/con/${ids.an}/luyen-them`, { cookie: ph })).text(), /Đã làm 1 hoạt động/);
+  // giáo viên lớp: tab học sinh → trang luyện thêm của em
+  const lan = await as('lan@t.vn');
+  assert.match(await (await go(`/lop/${ids.cls}/hoc-sinh`, { cookie: lan })).text(), /Luyện thêm 2 bài/);
+  const page = await (await go(`/lop/${ids.cls}/hoc-sinh/${ids.an}`, { cookie: lan })).text();
+  assert.match(page, /Khám phá hệ thống bánh răng/);
+  assert.match(page, /Xưởng tự do/);
+  assert.match(page, /data-src="\/btvn\/xuong-tu-do\/\?xem"/);
+  const fileId = JSON.parse(db.prepare("SELECT files FROM practice WHERE student_id=? AND slug='xuong-tu-do'").bind(ids.an).first().files).find(f => f.kind === 'anh').id;
+  const fileUrl = `/tep/luyen/${ids.an}/xuong-tu-do/${fileId}`;
+  assert.deepEqual(new Uint8Array(await (await go(fileUrl, { cookie: lan })).arrayBuffer()), png);
+  assert.notEqual((await go(fileUrl, { cookie: await as('0912000002') })).status, 200);
+  assert.equal((await go(`/lop/${ids.cls}/hoc-sinh/${ids.an}`, { cookie: await as('0912000001') })).status, 404);
+  // giáo viên / nhân sự: kho bài tập
+  assert.match(await (await go('/luyen-them', { cookie: lan })).text(), /Kho bài tập/);
+});
+
+test('bài 3D làm lần lượt Thử thách → Tự lắp robot → Lập trình: nộp sai thứ tự bị từ chối; trang bài tự chuyển tới bước đang làm', async () => {
+  const ph = await as('0912000001');
+  const slug = 'rob11-bai05-xe-motor';
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const project = new TextEncoder().encode(JSON.stringify({ zero1Xuong: 1, robot: [] }));
+  const code = submission({ type: 'zero1-btvn-nop', activity: 'lap-trinh', summary: 'Lập trình: xe motor' }, [['xe.png', png], ['xe.zero1.json', project]]);
+  const pageUrl = `/con/${ids.an}/luyen-them/${slug}`, api = `/api/luyen/${ids.an}/${slug}`;
+  const post = body => go(api, { cookie: ph, method: 'POST', body });
+  assert.match(await (await go(pageUrl, { cookie: ph })).text(), /data-xong=""/);
+  const early = await post(submission(lap));
+  assert.equal(early.status, 400);
+  assert.match((await early.json()).loi, /"Thử thách" trước khi nộp "Tự lắp robot"/);
+  assert.equal((await post(submission(quiz))).status, 200);
+  const noRobot = await post(code);
+  assert.equal(noRobot.status, 400);
+  assert.match((await noRobot.json()).loi, /"Tự lắp robot" trước khi nộp "Lập trình"/);
+  assert.equal((await post(submission(lap))).status, 200);
+  assert.match(await (await go(pageUrl, { cookie: ph })).text(), /data-xong="trac-nghiem tu-lap"/);
+  const ok = await post(code);
+  assert.equal(ok.status, 200);
+  assert.deepEqual((await ok.json()).results.map(r => r.activity), ['trac-nghiem', 'tu-lap', 'lap-trinh']);
+  // Xưởng tự do và bài cố định không theo thứ tự
+  assert.equal((await go(`/api/luyen/${ids.an}/xuong-tu-do`, { cookie: ph, method: 'POST', body: code })).status, 200);
+  // trang bài sinh sẵn: 3 bước (không còn thẻ chọn), đoạn chuyển thẳng tới bước đang làm; bài không có thiết bị thì bước 3 là Lắp sáng tạo
+  const site = fileURLToPath(new URL('../model.zero1.id.vn/btvn/', import.meta.url));
+  const { readFileSync } = await import('node:fs');
+  const bai05 = readFileSync(join(site, slug, 'index.html'), 'utf8'), bai01 = readFileSync(join(site, 'rob11-bai01-kham-pha-vex-go', 'index.html'), 'utf8');
+  assert.deepEqual([...bai05.matchAll(/data-hd="([a-z-]+)" data-url="([^"]+)"/g)].map(m => m[1] + ' ' + m[2]),
+    ['trac-nghiem trac-nghiem.html', 'tu-lap bai-tap.html', 'lap-trinh xuong-sang-tao.html?mau=1']);
+  assert.match(bai05, /location\.replace/);
+  assert.doesNotMatch(bai05, /<a class="hd /);
+  assert.match(bai01, /data-hd="lap-trinh" data-url="xuong-sang-tao.html"><span class="hd-icon">[^]*?Lắp sáng tạo/);
+});

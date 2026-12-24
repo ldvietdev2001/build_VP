@@ -1,0 +1,100 @@
+/* Bài tập cố định (soạn tay theo giáo án Checkpoint) — giao diện trắng / vàng, nút to cho máy tính bảng và điện thoại. */
+:root {
+	--y: #FFC61A; --y-strong: #F2B400; --y-soft: #FFF5D1; --y-line: #FFE08A;
+	--ink: #1B2230; --ink-2: #3A4458; --mute: #6B7486; --line: #E8EAEF; --line-2: #F1F2F5; --bg: #FFFDF6;
+	--ok: #13834A; --ok-soft: #E4F5EB; --bad: #C9342A; --bad-soft: #FDECEA; --blue: #1F5FD1;
+	--k-event: #FFBF00; --k-motion: #4C97FF; --k-control: #FFAB19; --k-look: #9966FF; --k-sense: #4CBFE6; --k-ops: #59C059;
+	--r: 16px; --ease: cubic-bezier(.2, .7, .2, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0 }
+body { font: 16px/1.5 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; min-width: 320px }
+[hidden] { display: none !important }
+button { font: inherit; color: inherit }
+:focus-visible { outline: 3px solid var(--y-strong); outline-offset: 2px }
+.bcd { max-width: 980px; margin: 0 auto; padding: 14px 14px 40px }
+
+/* đầu trang */
+.bcd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px }
+.bcd-head > div:first-child { flex: 1 1 240px; min-width: 0 }
+.bcd-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #B45309 }
+.bcd-head h1 { font-family: 'Paytone One', 'Be Vietnam Pro', sans-serif; font-weight: 400; font-size: clamp(24px, 6vw, 34px); line-height: 1.1; letter-spacing: -.01em }
+.bcd-steps { list-style: none; display: flex; gap: 6px; flex-wrap: wrap }
+.bcd-steps li { display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--mute) }
+.bcd-steps li::before { content: attr(data-n); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--line-2); font-size: 12px }
+.bcd-steps li.on { border-color: var(--y); color: var(--ink); background: var(--y-soft) }
+.bcd-steps li.on::before { background: var(--y) }
+.bcd-steps li.xong { color: var(--ok) }
+.bcd-steps li.xong::before { content: '✓'; background: var(--ok-soft) }
+.bcd-score { font-weight: 700; font-size: 15px; padding: 6px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--y-line); color: #A26A00; white-space: nowrap }
+
+/* sân khấu */
+.stage { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: clamp(16px, 3.5vw, 28px); box-shadow: 0 1px 2px rgba(20, 28, 45, .05), 0 14px 34px -22px rgba(20, 28, 45, .35) }
+.stage h2 { font-family: 'Paytone One', 'Be Vietnam Pro', sans-serif; font-weight: 400; font-size: clamp(20px, 4.6vw, 26px); line-height: 1.2; margin-bottom: 6px }
+.stage .lead { color: var(--ink-2); margin-bottom: 14px }
+.q-count { font-size: 13px; font-weight: 700; color: var(--mute); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px }
+.prompt { font-size: clamp(17px, 3.8vw, 20px); font-weight: 600; margin-bottom: 16px }
+.prompt b { background: linear-gradient(transparent 60%, var(--y-soft) 0) }
+.story { display: grid; gap: 16px; align-items: center }
+@media (min-width: 720px) { .story { grid-template-columns: 1.2fr 1fr } }
+.story svg { width: 100%; max-height: 280px }
+.rounds { list-style: none; display: grid; gap: 8px; margin: 14px 0 18px }
+.rounds li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--y-soft) }
+.rounds li > b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--y); font-size: 14px }
+
+/* nút */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 10px 22px; border-radius: 14px; border: 1px solid var(--line); background: #fff; font-weight: 700; font-size: 16px; cursor: pointer; transition: transform .1s, background .15s, border-color .15s; text-decoration: none; color: var(--ink) }
+.btn:active { transform: translateY(1px) }
+.btn.primary { background: var(--y); border-color: var(--y); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .08) }
+.btn.primary:hover { background: var(--y-strong) }
+.btn:disabled { opacity: .45; cursor: default }
+.btn.ghost { background: transparent }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px }
+.bar .grow { flex: 1 }
+
+/* lựa chọn */
+.choices { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)) }
+.choices.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)) }
+.choice { position: relative; display: grid; justify-items: center; gap: 6px; padding: 12px 10px 10px; border-radius: 16px; border: 2px solid var(--line); background: #fff; cursor: pointer; text-align: center; font-weight: 600; font-size: 15px; transition: border-color .15s, background .15s, transform .15s }
+.choice:hover:not(:disabled) { border-color: var(--y-line); transform: translateY(-1px) }
+.choice svg { width: 100%; max-width: 120px; height: 64px }
+.choice small { display: block; font-weight: 500; color: var(--mute); font-size: 12.5px }
+.choice.text { justify-items: start; text-align: left; padding: 14px 16px }
+.choice.dung { border-color: var(--ok); background: var(--ok-soft) }
+.choice.sai { border-color: var(--bad); background: var(--bad-soft); animation: lac .35s }
+.choice:disabled { cursor: default }
+.choice.sai:disabled { opacity: .55 }
+@keyframes lac { 25% { transform: translateX(-6px) } 50% { transform: translateX(5px) } 75% { transform: translateX(-3px) } }
+.feedback { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-weight: 500 }
+.feedback.dung { background: var(--ok-soft); color: #0E5E35 }
+.feedback.sai { background: var(--bad-soft); color: #8E2119 }
+.feedback.goi-y { background: var(--y-soft); color: #7A5200 }
+
+/* khối lệnh kiểu VEXcode GO */
+.k { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 7px 12px; border-radius: 10px; color: #fff; font: 600 14.5px/1.3 'Be Vietnam Pro', system-ui, sans-serif; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .14); white-space: normal; text-align: left; max-width: 100% }
+.k.event { background: var(--k-event); color: #3d2a00; border-radius: 18px 18px 10px 10px }
+.k.motion { background: var(--k-motion) }
+.k.control { background: var(--k-control); color: #3d2a00 }
+.k.look { background: var(--k-look) }
+.k.sense { background: var(--k-sense); color: #06303d }
+.k.ops { background: var(--k-ops) }
+.k .o { display: inline-flex; align-items: center; min-width: 26px; justify-content: center; padding: 1px 8px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 700 }
+.k .hex { display: inline-flex; align-items: center; padding: 2px 12px; background: var(--k-sense); color: #06303d; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%) }
+.k.sense.hexagon { clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%); padding: 7px 18px; border-radius: 0 }
+button.o { border: 0; cursor: pointer; min-height: 28px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .5) }
+button.o:hover { box-shadow: 0 0 0 3px #fff }
+.k select { appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; padding: 3px 26px 3px 10px; font: 700 14px 'Be Vietnam Pro', system-ui, sans-serif; color: var(--ink); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%231B2230' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 9px center; cursor: pointer; max-width: 100%; min-height: 30px }
+.k select.trong { background-color: #FFE7E3; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bad) }
+.k.chay { outline: 3px solid var(--ink); outline-offset: 2px }
+
+/* bảng kết quả */
+.cert { text-align: center; display: grid; justify-items: center; gap: 8px }
+.cert .medal { width: 120px; height: 120px }
+.cert .sao { font-size: 34px; letter-spacing: 4px; color: var(--y-strong); line-height: 1 }
+.cert .sao i { color: var(--line); font-style: normal }
+.cert table { border-collapse: collapse; margin: 6px 0; font-size: 15px; min-width: min(100%, 320px) }
+.cert td { padding: 7px 10px; border-bottom: 1px solid var(--line-2); text-align: left }
+.cert td:last-child { text-align: right; font-weight: 700 }
+.ma { display: grid; gap: 2px; padding: 10px 18px; border-radius: 14px; background: var(--y-soft); border: 1px dashed var(--y-strong) }
+.ma small { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #8A5A00 }
+.ma b { font: 700 20px ui-monospace, Consolas, monospace; letter-spacing: .06em }
+.gui { font-size: 14px; color: var(--ok); font-weight: 600 }

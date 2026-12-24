@@ -1,0 +1,714 @@
+/* Tông trắng – vàng. Tên biến giữ như cũ để bai-tap.css / JS dùng chung không phải sửa:
+   --navy = chữ đậm / nền "đang bật", --cyan = viền nhấn (vàng), --ice = nền nhạt (kem), --indigo = chữ tiêu đề,
+   --orange = số / điểm nhấn (vàng đậm đọc được trên nền trắng), --sky = viền nhạt. */
+:root {
+	--navy: #1E2433;
+	--cyan: #FFC93C;
+	--ice: #FFF8DE;
+	--indigo: #1E2433;
+	--orange: #C77E00;
+	--sky: #F0E2B6;
+	--red: #FF3131;
+	--y: #FFC93C;
+	--y-dam: #FFB800;
+	--y-nhat: #FFF8DE;
+	--ink: #1E2433;
+	--ink-2: #4A5468;
+	--mute: #8A93A3;
+	--line: #E8EAEE
+}
+
+* {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0
+}
+
+html,
+body {
+	height: 100%;
+	overflow: hidden;
+	font-family: 'Open Sans', Arial, sans-serif;
+	color: #1F2020;
+	background: #fff
+}
+
+#app {
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	grid-template-columns: 320px 1fr;
+	height: 100%;
+	height: 100dvh
+}
+
+/* ẩn bảng hướng dẫn → mô hình chiếm hết chiều ngang */
+#app.nopanel {
+	grid-template-columns: 0 1fr
+}
+
+#app.nopanel aside {
+	visibility: hidden;
+	padding: 0;
+	border: 0
+}
+
+.steplabel {
+	display: none;
+	position: absolute;
+	left: 10px;
+	top: 10px;
+	max-width: calc(100% - 190px);
+	background: rgba(255, 255, 255, .94);
+	border: 1px solid var(--line);
+	border-left: 4px solid var(--y);
+	border-radius: 10px;
+	padding: 3px 10px;
+	font: 700 15px 'Barlow Condensed';
+	letter-spacing: .5px;
+	color: var(--ink);
+	box-shadow: 0 2px 8px rgba(30, 36, 51, .08);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	pointer-events: none
+}
+
+.steplabel b {
+	color: var(--orange)
+}
+
+#app.nopanel .steplabel {
+	display: block
+}
+
+.hint .t {
+	display: none
+}
+
+@media (pointer:coarse) {
+	.hint .m {
+		display: none
+	}
+
+	.hint .t {
+		display: inline
+	}
+}
+
+header {
+	grid-column: 1/3;
+	background: #fff;
+	color: var(--ink);
+	border-bottom: 1px solid var(--line);
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 10px 18px
+}
+
+/* vạch vàng trước tên bài */
+header h1 {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font: 400 20px 'Paytone One', Arial;
+	letter-spacing: .3px;
+	text-transform: uppercase;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis
+}
+
+header h1::before {
+	content: '';
+	flex: none;
+	width: 6px;
+	height: 1.1em;
+	border-radius: 3px;
+	background: var(--y)
+}
+
+header .tag {
+	background: var(--orange);
+	color: #fff;
+	font: 700 13px 'Barlow Condensed';
+	letter-spacing: 1px;
+	padding: 3px 10px;
+	border-radius: 999px;
+	white-space: nowrap
+}
+
+/* dòng phụ ("Hướng dẫn lắp 3D · Dựng từ file FreeCAD", "Bài tập về nhà · …") — thừa, bỏ */
+header .sub {
+	display: none
+}
+
+aside {
+	background: #fff;
+	border-right: 1px solid var(--line);
+	overflow-y: auto;
+	padding: 16px 16px 20px
+}
+
+/* "BƯỚC 4": số bước gạch chân vàng như bút dạ quang */
+.stepno {
+	display: block;
+	width: fit-content;
+	font: 700 34px 'Barlow Condensed';
+	color: var(--ink);
+	line-height: 1;
+	white-space: nowrap;
+	background: linear-gradient(transparent 62%, #FFE27A 62%)
+}
+
+.stepno small {
+	font-size: 20px;
+	color: var(--mute)
+}
+
+.steptitle {
+	font: 400 19px 'Paytone One';
+	color: var(--ink);
+	text-transform: uppercase;
+	margin: 6px 0 12px;
+	line-height: 1.2
+}
+
+.need {
+	background: var(--y-nhat);
+	border: 1px solid #F3DE9C;
+	border-radius: 14px;
+	padding: 10px 10px 6px
+}
+
+.need h4 {
+	font: 700 14px 'Barlow Condensed';
+	letter-spacing: 1px;
+	color: #8A6A00;
+	margin-bottom: 4px
+}
+
+.pt {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 4px 4px;
+	border-radius: 10px;
+	cursor: pointer;
+	border-bottom: 1px dashed #F0E2B6
+}
+
+.pt:last-child {
+	border-bottom: 0
+}
+
+.pt:hover {
+	background: #fff
+}
+
+.pt img {
+	width: 64px;
+	height: 52px;
+	object-fit: contain;
+	flex: none
+}
+
+.pt .q {
+	font: 700 22px 'Barlow Condensed';
+	color: var(--orange);
+	min-width: 36px;
+	white-space: nowrap
+}
+
+.pt .n {
+	font-size: 13.5px;
+	line-height: 1.25
+}
+
+ul.tips {
+	margin: 12px 0 0 18px;
+	font-size: 14px;
+	line-height: 1.45
+}
+
+ul.tips li {
+	margin-bottom: 6px
+}
+
+.note {
+	margin-top: 12px;
+	font-size: 12px;
+	color: var(--mute)
+}
+
+.intro p {
+	font-size: 14px;
+	line-height: 1.5;
+	margin-bottom: 10px
+}
+
+.warnbox {
+	background: var(--y-nhat);
+	border-left: 4px solid var(--y);
+	border-radius: 8px;
+	padding: 8px 10px;
+	font-size: 13px;
+	line-height: 1.45;
+	margin-top: 8px
+}
+
+main {
+	position: relative;
+	min-height: 0
+}
+
+#c {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	touch-action: none
+}
+
+.floatbtns {
+	position: absolute;
+	right: 12px;
+	top: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px
+}
+
+.fb {
+	background: rgba(255, 255, 255, .94);
+	border: 1px solid var(--line);
+	color: var(--ink-2);
+	border-radius: 10px;
+	padding: 7px 11px;
+	font: 600 13px 'Open Sans';
+	cursor: pointer;
+	box-shadow: 0 2px 8px rgba(30, 36, 51, .08);
+	text-align: left;
+	transition: background .15s, border-color .15s, color .15s
+}
+
+.fb:hover {
+	background: var(--y-nhat);
+	border-color: var(--y);
+	color: var(--ink)
+}
+
+.fb.on {
+	background: var(--y);
+	color: var(--ink);
+	border-color: var(--y)
+}
+
+.fb:disabled {
+	opacity: .4;
+	cursor: default
+}
+
+.hint {
+	position: absolute;
+	left: 12px;
+	bottom: 10px;
+	font-size: 12px;
+	color: #9AA2B1;
+	pointer-events: none
+}
+
+#loading {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font: 600 16px 'Open Sans';
+	color: var(--ink-2);
+	background: #fff
+}
+
+footer {
+	grid-column: 1/3;
+	background: #fff;
+	border-top: 1px solid var(--line);
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 16px
+}
+
+.nav {
+	background: var(--y);
+	color: var(--ink);
+	border: 0;
+	border-radius: 12px;
+	font: 700 20px 'Barlow Condensed';
+	letter-spacing: 1px;
+	padding: 8px 22px;
+	cursor: pointer;
+	white-space: nowrap;
+	box-shadow: 0 2px 0 #E0A800;
+	transition: background .15s
+}
+
+.nav:hover:not(:disabled) {
+	background: var(--y-dam)
+}
+
+.nav:disabled {
+	background: #F1F2F4;
+	color: #A9B0BC;
+	box-shadow: none;
+	cursor: default
+}
+
+.nav.ghost {
+	background: #fff;
+	border: 1.5px solid #DCE0E6;
+	color: var(--ink-2);
+	box-shadow: none
+}
+
+.nav.ghost:hover:not(:disabled) {
+	background: #F6F7F9
+}
+
+.mid {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px
+}
+
+#dots {
+	display: flex;
+	gap: 6px;
+	overflow-x: auto;
+	scrollbar-width: thin;
+	padding-bottom: 2px
+}
+
+.chip {
+	flex: none;
+	height: 28px;
+	border-radius: 999px;
+	border: 1.5px solid #DCE0E6;
+	background: #fff;
+	color: var(--ink-2);
+	font: 600 15px 'Barlow Condensed';
+	padding: 0 10px;
+	cursor: pointer;
+	white-space: nowrap
+}
+
+.chip:hover {
+	border-color: var(--y)
+}
+
+.chip.done {
+	background: var(--y-nhat);
+	border-color: #F3DE9C;
+	color: #8A6A00
+}
+
+.chip.cur {
+	background: var(--y);
+	border-color: var(--y);
+	color: var(--ink)
+}
+
+.track {
+	height: 6px;
+	border-radius: 3px;
+	background: #F1F2F4;
+	overflow: hidden
+}
+
+#prog {
+	height: 100%;
+	background: var(--y);
+	width: 0;
+	transition: width .3s
+}
+
+.phase {
+	font: 700 14px 'Barlow Condensed';
+	letter-spacing: 1px;
+	color: var(--ink);
+	background: var(--y);
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 999px;
+	margin-bottom: 6px
+}
+
+/* Máy tính bảng nằm ngang (Galaxy Tab A9 / A11 8.7": ~1005×600 CSS px, trừ thanh trình duyệt còn ~1005×450;
+   tính dư cho mốc 960×430) và màn máy tính thấp: thu gọn khung chữ để mô hình rộng nhất */
+@media (min-width:761px) and (max-width:1279px),
+(min-width:761px) and (max-height:760px) {
+	#app {
+		grid-template-columns: clamp(232px, 25vw, 290px) 1fr
+	}
+
+	header {
+		padding: 5px 14px;
+		gap: 10px
+	}
+
+	header h1 {
+		font-size: 16px
+	}
+
+	header .sub {
+		font-size: 11px;
+		line-height: 1.25
+	}
+
+	aside {
+		padding: 10px 12px 14px
+	}
+
+	.phase {
+		font-size: 13px;
+		margin-bottom: 4px
+	}
+
+	.stepno {
+		font-size: 26px
+	}
+
+	.stepno small {
+		font-size: 16px
+	}
+
+	.steptitle {
+		font-size: 15.5px;
+		margin: 2px 0 8px
+	}
+
+	.need {
+		padding: 8px 8px 4px;
+		border-radius: 12px
+	}
+
+	.need h4 {
+		font-size: 14px
+	}
+
+	.pt img {
+		width: 50px;
+		height: 40px
+	}
+
+	.pt .q {
+		font-size: 19px;
+		min-width: 30px
+	}
+
+	.pt .n {
+		font-size: 12.5px
+	}
+
+	ul.tips {
+		margin-top: 10px;
+		font-size: 13px;
+		line-height: 1.4
+	}
+
+	.intro p,
+	.warnbox {
+		font-size: 13px
+	}
+
+	footer {
+		padding: 6px 12px;
+		gap: 10px
+	}
+
+	.nav {
+		font-size: 17px;
+		padding: 7px 16px;
+		border-radius: 10px
+	}
+
+	.mid {
+		gap: 5px
+	}
+
+	.chip {
+		height: 26px;
+		font-size: 14px;
+		padding: 0 9px
+	}
+
+	.track {
+		height: 5px
+	}
+
+	.floatbtns {
+		right: 8px;
+		top: 8px;
+		gap: 6px
+	}
+
+	.fb {
+		padding: 6px 10px;
+		font-size: 12.5px
+	}
+
+	.hint {
+		font-size: 11px;
+		bottom: 6px
+	}
+}
+
+/* màn rất thấp (máy tính bảng ngang còn ≤ 520px chiều cao): bỏ thanh tiêu đề */
+@media (min-width:761px) and (max-height:520px) {
+	header {
+		height: 0;
+		padding: 0;
+		overflow: hidden
+	}
+}
+
+@media (max-width:760px) {
+	#app {
+		grid-template-columns: 1fr;
+		grid-template-rows: auto 52vh 1fr auto;
+		grid-template-rows: auto 52dvh 1fr auto
+	}
+
+	#app.nopanel {
+		grid-template-columns: 1fr;
+		grid-template-rows: auto 1fr 0 auto
+	}
+
+	#app.nopanel aside {
+		display: none
+	}
+
+	.steplabel {
+		top: auto;
+		bottom: 28px;
+		max-width: calc(100% - 20px)
+	}
+
+	header .sub {
+		display: none
+	}
+
+	main {
+		grid-row: 2
+	}
+
+	aside {
+		grid-row: 3;
+		border-right: 0;
+		border-top: 1px solid var(--line)
+	}
+
+	footer {
+		grid-row: 4
+	}
+
+	#dots {
+		display: none
+	}
+
+	.mid {
+		justify-content: center
+	}
+
+	.floatbtns {
+		flex-direction: row;
+		flex-wrap: wrap;
+		left: 8px;
+		right: 8px;
+		top: 8px
+	}
+
+	.fb {
+		padding: 5px 8px;
+		font-size: 12px
+	}
+}
+
+/* Máy tính bảng dựng đứng (~600×800 sau khi trừ thanh trình duyệt): mô hình cao hơn, giữ dải chặng */
+@media (min-width:540px) and (max-width:760px) {
+	#app {
+		grid-template-rows: auto 62vh 1fr auto;
+		grid-template-rows: auto 62dvh 1fr auto
+	}
+
+	#app.nopanel {
+		grid-template-rows: auto 1fr 0 auto
+	}
+
+	header {
+		padding: 6px 14px
+	}
+
+	header h1 {
+		font-size: 16px
+	}
+
+	#dots {
+		display: flex
+	}
+
+	footer {
+		padding: 6px 12px;
+		gap: 10px
+	}
+
+	.nav {
+		font-size: 17px;
+		padding: 7px 14px;
+		border-radius: 10px
+	}
+
+	.chip {
+		height: 26px;
+		font-size: 14px;
+		padding: 0 9px
+	}
+
+	aside {
+		padding: 10px 14px 14px
+	}
+
+	.stepno {
+		font-size: 26px
+	}
+
+	.steptitle {
+		font-size: 15.5px;
+		margin: 2px 0 8px
+	}
+}
+	
+
+/* ?anh-bia: chỉ còn mô hình — dùng để chụp ảnh bìa cho trang danh sách */
+#app.anhbia {
+	grid-template-columns: 1fr;
+	grid-template-rows: 1fr
+}
+
+#app.anhbia header,
+#app.anhbia aside,
+#app.anhbia footer,
+#app.anhbia .floatbtns,
+#app.anhbia .hint,
+#app.anhbia .steplabel {
+	display: none
+}
+
+#app.anhbia main {
+	grid-row: 1;
+	grid-column: 1
+}

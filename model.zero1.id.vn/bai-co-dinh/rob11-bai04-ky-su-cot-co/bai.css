@@ -1,0 +1,41 @@
+/* Kỹ sư cột cờ: hình linh kiện, hai cột cờ trước gió, mô phỏng cột cờ chạy chương trình. */
+.choice .part-name { display: grid; line-height: 1.25 }
+
+/* vòng 2: cột nào vững hơn */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.pole-card { display: grid; justify-items: center; gap: 4px; padding: 10px 8px 12px; border: 2px solid var(--line); border-radius: 18px; background: linear-gradient(#F3F9FF, #fff 70%); cursor: pointer; transition: border-color .15s, transform .15s; overflow: hidden }
+.pole-card:hover:not(:disabled) { border-color: var(--y-line); transform: translateY(-1px) }
+.pole-card svg { width: 100%; max-width: 220px; height: auto; overflow: visible }
+.pole-card b { font-size: 15px }
+.pole-card.chon { border-color: var(--ink) }
+.pole-card.dung { border-color: var(--ok); background: linear-gradient(#E9F8EF, #fff 70%) }
+.pole-card.sai { border-color: var(--bad); background: linear-gradient(#FDEEEC, #fff 70%) }
+.cot { transform-box: view-box }
+.gio { opacity: 0 }
+.thoi .gio { animation: gio 1.6s ease-out }
+.thoi.do .cot { animation: do-cot 1.7s cubic-bezier(.4, 0, .6, 1) forwards }
+.thoi.vung .cot { animation: lung 1.6s ease-in-out }
+@keyframes gio { 0% { opacity: 0; transform: translateX(-20px) } 20%, 70% { opacity: 1 } 100% { opacity: 0; transform: translateX(30px) } }
+@keyframes lung { 20% { transform: rotate(3deg) } 45% { transform: rotate(-1.5deg) } 70% { transform: rotate(1deg) } 100% { transform: rotate(0) } }
+@keyframes do-cot { 15% { transform: rotate(5deg) } 30% { transform: rotate(-1deg) } 48% { transform: rotate(9deg) } 100% { transform: rotate(80deg) } }
+
+/* vòng 3: lập trình nâng cờ */
+.lab { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) }
+@media (min-width: 760px) { .lab { grid-template-columns: 220px minmax(0, 1fr) } }
+.sim { position: relative; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(#EAF5FF, #fff 75%); padding: 6px; display: grid; place-items: center }
+.sim svg { width: 100%; max-width: 210px; height: auto }
+@media (max-width: 759px) { .sim svg { max-height: 230px } }
+.dem-giay { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 999px; background: var(--k-control); font-weight: 700; color: #3d2a00 }
+.code { display: grid; gap: 12px; align-content: start }
+.code h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute) }
+.prog { list-style: none; display: grid; gap: 6px; padding: 12px; border: 2px dashed var(--line); border-radius: 16px; min-height: 120px; background: #FCFCFD; counter-reset: dong }
+.prog li { display: flex; align-items: center; gap: 6px; min-width: 0 }
+.prog li .k { flex: 0 1 auto }
+.prog .bo { flex: none; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 15px; color: var(--mute) }
+.prog .bo:hover { color: var(--bad); border-color: var(--bad) }
+.prog .trong { color: var(--mute); font-size: 14px; padding: 6px 4px }
+.palette { display: flex; flex-wrap: wrap; gap: 8px }
+.palette .k { cursor: pointer; border: 0; min-height: 40px }
+.palette .k:hover { filter: brightness(1.06) }
+.palette .k:disabled { opacity: .5; cursor: default }
+.vn { display: block; font-size: 12px; font-weight: 500; opacity: .85; width: 100% }

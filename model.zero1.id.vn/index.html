@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Mô hình 3D – Zero1</title>
+	<meta name="description" content="Hướng dẫn lắp mô hình VEX GO dạng 3D, xoay được, bấm từng bước.">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link
+		href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Open+Sans:wght@400;600;700&family=Paytone+One&display=swap"
+		rel="stylesheet">
+	<link rel="stylesheet" href="viewer/danh-sach.css?v=eabb99b1">
+</head>
+
+<body>
+	<!-- tự sinh bởi mohinh/tach-mo-hinh.mjs — đừng sửa tay -->
+	<header class="topbar">
+		<div class="topbar-inner">
+			<a class="mark" href="./"><span class="mark-glyph" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M9 10h12L11 22h12"/></svg></span><span class="mark-text">Zero1<small>Thư viện 3D</small></span></a>
+			<nav class="tabs" aria-label="Mục chính"><a href="./" aria-current="page">Thư viện<span class="tab-dai">&nbsp;3D</span></a><a id="lop-link" href="lop" hidden>Lớp học</a><a id="kho-link" href="luyen-them" hidden><span class="tab-dai">Kho bài tập</span><span class="tab-ngan">Bài tập</span></a><a id="admin-link" class="tab-rong" href="quan-tri" hidden>Tài khoản</a><a id="nhat-ky-link" class="tab-rong" href="quan-tri/nhat-ky" hidden>Nhật ký &amp; khóa</a></nav>
+			<details class="account" hidden><summary aria-label="Tài khoản"><span class="avatar" id="avatar" aria-hidden="true"></span><span class="account-name"><span id="ten-tk">Tài khoản</span><small id="vai-tro"></small></span><svg class="caret" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></summary>
+				<div class="menu"><a id="admin-menu" class="chi-dt" href="quan-tri" hidden>Tài khoản</a><a id="nhat-ky-menu" class="chi-dt" href="quan-tri/nhat-ky" hidden>Nhật ký &amp; khóa</a><a href="doi-mat-khau">Đổi mật khẩu</a><form method="post" action="dang-xuat"><button class="menu-item">Đăng xuất</button></form></div></details>
+		</div>
+	</header>
+	<header class="hero">
+		<div class="wrap">
+			<p class="eyebrow">Robotics VEX GO</p>
+			<h1>Mô hình 3D – Hướng dẫn lắp</h1>
+			<p class="sub">49 mô hình 3D tự dựng</p>
+		</div>
+	</header>
+	<nav class="filters">
+		<div class="wrap">
+			<button class="chip on" data-nam="all">Tất cả <small>49</small></button>
+			<button class="chip" data-nam="1">Năm 1 <small>25</small></button>
+			<button class="chip" data-nam="2">Năm 2 <small>24</small></button>
+			<input class="search" id="tim" type="search" placeholder="Tìm mô hình…" aria-label="Tìm mô hình">
+		</div>
+	</nav>
+	<main class="wrap">
+		<section class="nam" id="nam-1">
+			<h2>Năm 1</h2>
+			<div class="level">
+				<h3><span class="lv">Level 1</span><small>ROB 1.1 · 8 mô hình</small></h3>
+				<div class="grid">
+					<a class="card" href="rob11-bai01-kham-pha-vex-go/" data-nam="1" data-tim="ROB 1.1 · Bài 1 – Khám phá VEX GO ROB 1.1 bai 1  ">
+						<div class="anh"><img src="rob11-bai01-kham-pha-vex-go/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 1</span><span class="tag">ROB 1.1</span></div>
+							<div class="ten">Khám phá VEX GO</div>
+							<div class="meta"><b>37</b> bước · 5 chặng · 46 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob11-bai02-cau-truc-robot/" data-nam="1" data-tim="ROB 1.1 · Bài 2 – Cấu trúc Robot ROB 1.1 bai 2  ">
+						<div class="anh"><img src="rob11-bai02-cau-truc-robot/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 2</span><span class="tag">ROB 1.1</span></div>
+							<div class="ten">Cấu trúc Robot</div>
+							<div class="meta"><b>37</b> bước · 4 chặng · 41 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob11-bai03-ngon-co-thieng-lieng/" data-nam="1" data-tim="ROB 1.1 · Bài 3 – Ngọn cờ thiêng liêng ROB 1.1 bai 3  ">
+						<div class="anh"><img src="rob11-bai03-ngon-co-thieng-lieng/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 3</span><span class="tag">ROB 1.1</span></div>
+							<div class="ten">Ngọn cờ thiêng liêng</div>
+							<div class="meta"><b>45</b> bước · 5 chặng · 87 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob11-bai05-xe-motor/" data-nam="1" data-tim="ROB 1.1 · Bài 5 – Xe Motor ROB 1.1 bai 5  ">
+						<div class="anh"><img src="rob11-bai05-xe-motor/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 5</span><span class="tag">ROB 1.1</span></div>
+							<div class="ten">Xe Motor</div>
+							<div class="meta"><b>55</b> bước · 9 chặng · 92 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob11-bai06-lam-chu-toc-do/" data-nam="1" data-tim="ROB 1.1 · Bài 6 – Làm chủ tốc độ ROB 1.1 bai 6  ">
+						<div class="anh"><img src="rob11-bai06-lam-chu-toc-do/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 6</span><span class="tag">ROB 1.1</span></div>
+							<div class="ten">Làm chủ tốc độ</div>
+							<div class="meta"><b>38</b> bước · 5 chặng · 50 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob11-bai07-tin-hieu-chuyen-dong/" data-nam="1" data-tim="ROB 1.1 · Bài 7 – Tín hiệu chuyển động ROB 1.1 bai 7  ">
+						<div class="anh"><img src="rob11-bai07-tin-hieu-chuyen-dong/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 7</span><span class="tag">ROB 1.1</span></div>
+							<div class="ten">Tín hiệu chuyển động</div>
+							<div class="meta"><b>46</b> bước · 6 chặng · 62 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob11-bai08-tam-nhin-robot/" data-nam="1" data-tim="ROB 1.1 · Bài 8 – Tầm nhìn Robot ROB 1.1 bai 8  ">
+						<div class="anh"><img src="rob11-bai08-tam-nhin-robot/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 8</span><span class="tag">ROB 1.1</span></div>
+							<div class="ten">Tầm nhìn Robot</div>
+							<div class="meta"><b>55</b> bước · 7 chặng · 74 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob11-bai10-xe-tu-van-hanh/" data-nam="1" data-tim="ROB 1.1 · Bài 10 – Xe tự vận hành ROB 1.1 bai 10  ">
+						<div class="anh"><img src="rob11-bai10-xe-tu-van-hanh/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 10</span><span class="tag">ROB 1.1</span></div>
+							<div class="ten">Xe tự vận hành</div>
+							<div class="meta"><b>49</b> bước · 8 chặng · 86 chi tiết</div>
+						</div>
+					</a>
+				</div>
+			</div>
+			<div class="level">
+				<h3><span class="lv">Level 2</span><small>ROB 1.2 · 8 mô hình</small></h3>
+				<div class="grid">
+					<a class="card" href="rob12-bai01-tho-san-con-trung/" data-nam="1" data-tim="ROB 1.2 · Bài 1 – Thợ săn côn trùng ROB 1.2 bai 1  ">
+						<div class="anh"><img src="rob12-bai01-tho-san-con-trung/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 1</span><span class="tag">ROB 1.2</span></div>
+							<div class="ten">Thợ săn côn trùng</div>
+							<div class="meta"><b>63</b> bước · 8 chặng · 99 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob12-bai02-kham-pha-the-gioi/" data-nam="1" data-tim="ROB 1.2 · Bài 2 – Khám phá thế giới ROB 1.2 bai 2  ">
+						<div class="anh"><img src="rob12-bai02-kham-pha-the-gioi/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 2</span><span class="tag">ROB 1.2</span></div>
+							<div class="ten">Khám phá thế giới</div>
+							<div class="meta"><b>42</b> bước · 6 chặng · 58 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob12-bai03-xe-phat-tin-hieu/" data-nam="1" data-tim="ROB 1.2 · Bài 3 – Xe phát tín hiệu ROB 1.2 bai 3  ">
+						<div class="anh"><img src="rob12-bai03-xe-phat-tin-hieu/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 3</span><span class="tag">ROB 1.2</span></div>
+							<div class="ten">Xe phát tín hiệu</div>
+							<div class="meta"><b>67</b> bước · 9 chặng · 103 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob12-bai05-suc-manh-vo-hinh/" data-nam="1" data-tim="ROB 1.2 · Bài 5 – Sức mạnh vô hình ROB 1.2 bai 5  ">
+						<div class="anh"><img src="rob12-bai05-suc-manh-vo-hinh/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 5</span><span class="tag">ROB 1.2</span></div>
+							<div class="ten">Sức mạnh vô hình</div>
+							<div class="meta"><b>62</b> bước · 8 chặng · 82 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob12-bai06-co-may-thu-gom/" data-nam="1" data-tim="ROB 1.2 · Bài 6 – Cỗ máy thu gom ROB 1.2 bai 6  ">
+						<div class="anh"><img src="rob12-bai06-co-may-thu-gom/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 6</span><span class="tag">ROB 1.2</span></div>
+							<div class="ten">Cỗ máy thu gom</div>
+							<div class="meta"><b>66</b> bước · 8 chặng · 108 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob12-bai07-cu-va-cham-tu-tinh/" data-nam="1" data-tim="ROB 1.2 · Bài 7 – Cú va chạm từ tính ROB 1.2 bai 7  ">
+						<div class="anh"><img src="rob12-bai07-cu-va-cham-tu-tinh/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 7</span><span class="tag">ROB 1.2</span></div>
+							<div class="ten">Cú va chạm từ tính</div>
+							<div class="meta"><b>65</b> bước · 9 chặng · 85 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob12-bai08-khoa-muc-tieu/" data-nam="1" data-tim="ROB 1.2 · Bài 8 – Khoá mục tiêu ROB 1.2 bai 8  ">
+						<div class="anh"><img src="rob12-bai08-khoa-muc-tieu/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 8</span><span class="tag">ROB 1.2</span></div>
+							<div class="ten">Khoá mục tiêu</div>
+							<div class="meta"><b>68</b> bước · 9 chặng · 89 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob12-bai10-co-may-toan-nang/" data-nam="1" data-tim="ROB 1.2 · Bài 10 – Cỗ máy toàn năng ROB 1.2 bai 10  ">
+						<div class="anh"><img src="rob12-bai10-co-may-toan-nang/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 10</span><span class="tag">ROB 1.2</span></div>
+							<div class="ten">Cỗ máy toàn năng</div>
+							<div class="meta"><b>43</b> bước · 7 chặng · 74 chi tiết</div>
+						</div>
+					</a>
+				</div>
+			</div>
+			<div class="level">
+				<h3><span class="lv">Level 3</span><small>ROB 1.3 · 9 mô hình</small></h3>
+				<div class="grid">
+					<a class="card" href="rob13-bai01-kham-pha-co-cau/" data-nam="1" data-tim="ROB 1.3 · Bài 1 – Ôn tập · Khám phá cơ cấu ROB 1.3 bai 1  ">
+						<div class="anh"><img src="rob13-bai01-kham-pha-co-cau/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 1</span><span class="tag">ROB 1.3</span></div>
+							<div class="ten">Ôn tập · Khám phá cơ cấu</div>
+							<div class="meta"><b>64</b> bước · 10 chặng · 87 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob13-bai02-robot-nang-hang/" data-nam="1" data-tim="ROB 1.3 · Bài 2 – Robot nâng hàng ROB 1.3 bai 2  ">
+						<div class="anh"><img src="rob13-bai02-robot-nang-hang/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 2</span><span class="tag">ROB 1.3</span></div>
+							<div class="ten">Robot nâng hàng</div>
+							<div class="meta"><b>65</b> bước · 8 chặng · 101 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob13-bai03-robot-da-nang/" data-nam="1" data-tim="ROB 1.3 · Bài 3 – Robot đa năng ROB 1.3 bai 3  ">
+						<div class="anh"><img src="rob13-bai03-robot-da-nang/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 3</span><span class="tag">ROB 1.3</span></div>
+							<div class="ten">Robot đa năng</div>
+							<div class="meta"><b>110</b> bước · 13 chặng · 136 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob13-bai05-he-thong-phan-loai/" data-nam="1" data-tim="ROB 1.3 · Bài 5 – Hệ thống phân loại ROB 1.3 bai 5  ">
+						<div class="anh"><img src="rob13-bai05-he-thong-phan-loai/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 5</span><span class="tag">ROB 1.3</span></div>
+							<div class="ten">Hệ thống phân loại</div>
+							<div class="meta"><b>52</b> bước · 7 chặng · 128 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob13-bai06-chien-binh-tu-tinh/" data-nam="1" data-tim="ROB 1.3 · Bài 6 – Chiến binh từ tính ROB 1.3 bai 6  ">
+						<div class="anh"><img src="rob13-bai06-chien-binh-tu-tinh/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 6</span><span class="tag">ROB 1.3</span></div>
+							<div class="ten">Chiến binh từ tính</div>
+							<div class="meta"><b>76</b> bước · 7 chặng · 139 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob13-bai07-su-menh-khong-trung/" data-nam="1" data-tim="ROB 1.3 · Bài 7 – Sứ mệnh không trung ROB 1.3 bai 7  ">
+						<div class="anh"><img src="rob13-bai07-su-menh-khong-trung/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 7</span><span class="tag">ROB 1.3</span></div>
+							<div class="ten">Sứ mệnh không trung</div>
+							<div class="meta"><b>125</b> bước · 9 chặng · 177 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob13-bai08-xe-buyt-tu-dong/" data-nam="1" data-tim="ROB 1.3 · Bài 8 – Xe buýt tự động ROB 1.3 bai 8  ">
+						<div class="anh"><img src="rob13-bai08-xe-buyt-tu-dong/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 8</span><span class="tag">ROB 1.3</span></div>
+							<div class="ten">Xe buýt tự động</div>
+							<div class="meta"><b>90</b> bước · 8 chặng · 144 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob13-bai10-robot-don-dep/" data-nam="1" data-tim="ROB 1.3 · Bài 10 – Robot dọn dẹp ROB 1.3 bai 10  ">
+						<div class="anh"><img src="rob13-bai10-robot-don-dep/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 10</span><span class="tag">ROB 1.3</span></div>
+							<div class="ten">Robot dọn dẹp</div>
+							<div class="meta"><b>73</b> bước · 7 chặng · 122 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="cau-thong-minh/" data-nam="1" data-tim="Cầu thông minh ROB 1.3 bai 999 ngoai khoa ">
+						<div class="anh"><img src="cau-thong-minh/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag nk">Ngoại khoá</span><span class="tag">ROB 1.3</span></div>
+							<div class="ten">Cầu thông minh</div>
+							<div class="meta"><b>52</b> bước · 12 chặng · 59 chi tiết</div>
+						</div>
+					</a>
+				</div>
+			</div>
+		</section>
+		<section class="nam" id="nam-2">
+			<h2>Năm 2</h2>
+			<div class="level">
+				<h3><span class="lv">Level 1</span><small>ROB 2.1 · 8 mô hình</small></h3>
+				<div class="grid">
+					<a class="card" href="rob21-bai01-kham-pha-banh-rang/" data-nam="2" data-tim="ROB 2.1 · Bài 1 – Khám phá bánh răng ROB 2.1 bai 1  ">
+						<div class="anh"><img src="rob21-bai01-kham-pha-banh-rang/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 1</span><span class="tag">ROB 2.1</span></div>
+							<div class="ten">Khám phá bánh răng</div>
+							<div class="meta"><b>46</b> bước · 6 chặng · 68 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob21-bai02-ty-le-truyen-dong/" data-nam="2" data-tim="ROB 2.1 · Bài 2 – Tỷ lệ truyền động ROB 2.1 bai 2  ">
+						<div class="anh"><img src="rob21-bai02-ty-le-truyen-dong/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 2</span><span class="tag">ROB 2.1</span></div>
+							<div class="ten">Tỷ lệ truyền động</div>
+							<div class="meta"><b>70</b> bước · 7 chặng · 135 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob21-bai03-robot-tang-toc/" data-nam="2" data-tim="ROB 2.1 · Bài 3 – Robot tăng tốc ROB 2.1 bai 3  ">
+						<div class="anh"><img src="rob21-bai03-robot-tang-toc/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 3</span><span class="tag">ROB 2.1</span></div>
+							<div class="ten">Robot tăng tốc</div>
+							<div class="meta"><b>50</b> bước · 6 chặng · 79 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob21-bai05-dong-ho-khong-lo/" data-nam="2" data-tim="ROB 2.1 · Bài 5 – Đồng hồ khổng lồ ROB 2.1 bai 5  ">
+						<div class="anh"><img src="rob21-bai05-dong-ho-khong-lo/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 5</span><span class="tag">ROB 2.1</span></div>
+							<div class="ten">Đồng hồ khổng lồ</div>
+							<div class="meta"><b>62</b> bước · 6 chặng · 113 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob21-bai06-xe-dua-f1/" data-nam="2" data-tim="ROB 2.1 · Bài 6 – Xe đua F1 ROB 2.1 bai 6  ">
+						<div class="anh"><img src="rob21-bai06-xe-dua-f1/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 6</span><span class="tag">ROB 2.1</span></div>
+							<div class="ten">Xe đua F1</div>
+							<div class="meta"><b>79</b> bước · 6 chặng · 135 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob21-bai07-xe-thu-gom-nguyen-lieu/" data-nam="2" data-tim="ROB 2.1 · Bài 7 – Xe thu gom nguyên liệu ROB 2.1 bai 7  ">
+						<div class="anh"><img src="rob21-bai07-xe-thu-gom-nguyen-lieu/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 7</span><span class="tag">ROB 2.1</span></div>
+							<div class="ten">Xe thu gom nguyên liệu</div>
+							<div class="meta"><b>77</b> bước · 7 chặng · 134 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob21-bai08-xe-nang-hang-toi-uu/" data-nam="2" data-tim="ROB 2.1 · Bài 8 – Xe nâng hàng tối ưu ROB 2.1 bai 8  ">
+						<div class="anh"><img src="rob21-bai08-xe-nang-hang-toi-uu/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 8</span><span class="tag">ROB 2.1</span></div>
+							<div class="ten">Xe nâng hàng tối ưu</div>
+							<div class="meta"><b>86</b> bước · 7 chặng · 141 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob21-bai10-su-menh-khan-cap/" data-nam="2" data-tim="ROB 2.1 · Bài 10 – Sứ mệnh khẩn cấp ROB 2.1 bai 10  ">
+						<div class="anh"><img src="rob21-bai10-su-menh-khan-cap/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 10</span><span class="tag">ROB 2.1</span></div>
+							<div class="ten">Sứ mệnh khẩn cấp</div>
+							<div class="meta"><b>95</b> bước · 7 chặng · 143 chi tiết</div>
+						</div>
+					</a>
+				</div>
+			</div>
+			<div class="level">
+				<h3><span class="lv">Level 2</span><small>ROB 2.2 · 8 mô hình</small></h3>
+				<div class="grid">
+					<a class="card" href="rob22-bai01-canh-tay-robot-p1/" data-nam="2" data-tim="ROB 2.2 · Bài 1 – Cánh tay robot (P1) ROB 2.2 bai 1  ">
+						<div class="anh"><img src="rob22-bai01-canh-tay-robot-p1/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 1</span><span class="tag">ROB 2.2</span></div>
+							<div class="ten">Cánh tay robot (P1)</div>
+							<div class="meta"><b>67</b> bước · 6 chặng · 114 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob22-bai02-canh-tay-robot-p2/" data-nam="2" data-tim="ROB 2.2 · Bài 2 – Cánh tay robot (P2) ROB 2.2 bai 2  ">
+						<div class="anh"><img src="rob22-bai02-canh-tay-robot-p2/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 2</span><span class="tag">ROB 2.2</span></div>
+							<div class="ten">Cánh tay robot (P2)</div>
+							<div class="meta"><b>73</b> bước · 6 chặng · 118 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob22-bai03-can-cau/" data-nam="2" data-tim="ROB 2.2 · Bài 3 – Cần cẩu ROB 2.2 bai 3  ">
+						<div class="anh"><img src="rob22-bai03-can-cau/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 3</span><span class="tag">ROB 2.2</span></div>
+							<div class="ten">Cần cẩu</div>
+							<div class="meta"><b>60</b> bước · 5 chặng · 114 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob22-bai05-xe-nam-cham/" data-nam="2" data-tim="ROB 2.2 · Bài 5 – Xe nam châm ROB 2.2 bai 5  ">
+						<div class="anh"><img src="rob22-bai05-xe-nam-cham/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 5</span><span class="tag">ROB 2.2</span></div>
+							<div class="ten">Xe nam châm</div>
+							<div class="meta"><b>90</b> bước · 8 chặng · 141 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob22-bai06-robot-sorter-p1/" data-nam="2" data-tim="ROB 2.2 · Bài 6 – Robot Sorter (P1) ROB 2.2 bai 6  ">
+						<div class="anh"><img src="rob22-bai06-robot-sorter-p1/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 6</span><span class="tag">ROB 2.2</span></div>
+							<div class="ten">Robot Sorter (P1)</div>
+							<div class="meta"><b>42</b> bước · 4 chặng · 85 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob22-bai07-robot-sorter-p2/" data-nam="2" data-tim="ROB 2.2 · Bài 7 – Robot Sorter (P2) ROB 2.2 bai 7  ">
+						<div class="anh"><img src="rob22-bai07-robot-sorter-p2/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 7</span><span class="tag">ROB 2.2</span></div>
+							<div class="ten">Robot Sorter (P2)</div>
+							<div class="meta"><b>47</b> bước · 5 chặng · 83 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob22-bai08-xe-van-chuyen/" data-nam="2" data-tim="ROB 2.2 · Bài 8 – Xe vận chuyển ROB 2.2 bai 8  ">
+						<div class="anh"><img src="rob22-bai08-xe-van-chuyen/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 8</span><span class="tag">ROB 2.2</span></div>
+							<div class="ten">Xe vận chuyển</div>
+							<div class="meta"><b>77</b> bước · 6 chặng · 124 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob22-bai10-xe-hang-nang/" data-nam="2" data-tim="ROB 2.2 · Bài 10 – Xe hạng nặng ROB 2.2 bai 10  ">
+						<div class="anh"><img src="rob22-bai10-xe-hang-nang/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 10</span><span class="tag">ROB 2.2</span></div>
+							<div class="ten">Xe hạng nặng</div>
+							<div class="meta"><b>61</b> bước · 5 chặng · 104 chi tiết</div>
+						</div>
+					</a>
+				</div>
+			</div>
+			<div class="level">
+				<h3><span class="lv">Level 3</span><small>ROB 2.3 · 8 mô hình</small></h3>
+				<div class="grid">
+					<a class="card" href="rob23-bai01-vong-quay-mat-troi/" data-nam="2" data-tim="ROB 2.3 · Bài 1 – Vòng quay mặt trời ROB 2.3 bai 1  ">
+						<div class="anh"><img src="rob23-bai01-vong-quay-mat-troi/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 1</span><span class="tag">ROB 2.3</span></div>
+							<div class="ten">Vòng quay mặt trời</div>
+							<div class="meta"><b>52</b> bước · 7 chặng · 111 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob23-bai02-phao-dai-bat-kha-xam-pham/" data-nam="2" data-tim="ROB 2.3 · Bài 2 – Pháo đài bất khả xâm phạm ROB 2.3 bai 2  ">
+						<div class="anh"><img src="rob23-bai02-phao-dai-bat-kha-xam-pham/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 2</span><span class="tag">ROB 2.3</span></div>
+							<div class="ten">Pháo đài bất khả xâm phạm</div>
+							<div class="meta"><b>88</b> bước · 9 chặng · 130 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob23-bai03-co-cau-grap/" data-nam="2" data-tim="ROB 2.3 · Bài 3 – Cơ cấu Grap ROB 2.3 bai 3  ">
+						<div class="anh"><img src="rob23-bai03-co-cau-grap/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 3</span><span class="tag">ROB 2.3</span></div>
+							<div class="ten">Cơ cấu Grap</div>
+							<div class="meta"><b>86</b> bước · 7 chặng · 139 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob23-bai05-canh-tay-tro-luc-tu-dong/" data-nam="2" data-tim="ROB 2.3 · Bài 5 – Cánh tay trợ lực tự động ROB 2.3 bai 5  ">
+						<div class="anh"><img src="rob23-bai05-canh-tay-tro-luc-tu-dong/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 5</span><span class="tag">ROB 2.3</span></div>
+							<div class="ten">Cánh tay trợ lực tự động</div>
+							<div class="meta"><b>55</b> bước · 5 chặng · 97 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob23-bai06-bua-da-thuy-luc/" data-nam="2" data-tim="ROB 2.3 · Bài 6 – Búa đá thuỷ lực ROB 2.3 bai 6  ">
+						<div class="anh"><img src="rob23-bai06-bua-da-thuy-luc/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 6</span><span class="tag">ROB 2.3</span></div>
+							<div class="ten">Búa đá thuỷ lực</div>
+							<div class="meta"><b>79</b> bước · 6 chặng · 124 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob23-bai07-chinh-phuc-dai-duong/" data-nam="2" data-tim="ROB 2.3 · Bài 7 – Chinh phục đại dương ROB 2.3 bai 7  ">
+						<div class="anh"><img src="rob23-bai07-chinh-phuc-dai-duong/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 7</span><span class="tag">ROB 2.3</span></div>
+							<div class="ten">Chinh phục đại dương</div>
+							<div class="meta"><b>108</b> bước · 9 chặng · 163 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob23-bai08-chinh-phuc-nui-cao/" data-nam="2" data-tim="ROB 2.3 · Bài 8 – Chinh phục núi cao ROB 2.3 bai 8  ">
+						<div class="anh"><img src="rob23-bai08-chinh-phuc-nui-cao/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 8</span><span class="tag">ROB 2.3</span></div>
+							<div class="ten">Chinh phục núi cao</div>
+							<div class="meta"><b>68</b> bước · 5 chặng · 118 chi tiết</div>
+						</div>
+					</a>
+					<a class="card" href="rob23-bai10-thang-may-di-dong/" data-nam="2" data-tim="ROB 2.3 · Bài 10 – Thang máy di động ROB 2.3 bai 10  ">
+						<div class="anh"><img src="rob23-bai10-thang-may-di-dong/anh-bia.webp" alt="" loading="lazy" width="640" height="480"></div>
+						<div class="body">
+							<div class="tags"><span class="tag">Bài 10</span><span class="tag">ROB 2.3</span></div>
+							<div class="ten">Thang máy di động</div>
+							<div class="meta"><b>82</b> bước · 8 chặng · 162 chi tiết</div>
+						</div>
+					</a>
+				</div>
+			</div>
+		</section>
+		<p class="empty">Không có mô hình phù hợp.</p>
+	</main>
+	<script src="viewer/danh-sach.js?v=f05750e6"></script>
+</body>
+
+</html>

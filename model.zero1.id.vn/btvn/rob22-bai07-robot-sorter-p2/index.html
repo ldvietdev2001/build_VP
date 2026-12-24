@@ -1,0 +1,34 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROB 2.2 · Bài 7 – Robot Sorter (P2) · Zero1</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Paytone+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="../btvn.css?v=0e3bb37c">
+<script>if (self !== top) document.documentElement.classList.add('khung')</script></head><body>
+<!-- tự sinh bởi mohinh/homework.mjs (gọi từ tach-mo-hinh.mjs) — đừng sửa tay -->
+<header class="topbar"><div class="topbar-inner"><a class="mark" href="../"><span class="mark-glyph" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M9 10h12L11 22h12"/></svg></span><span class="mark-text">Zero1<small>Bài tập về nhà</small></span></a>
+<nav class="tabs" aria-label="Bài tập về nhà"><a href="../" aria-current="page">Bài tập</a><a href="../xuong-tu-do/">Xưởng tự do</a></nav></div></header>
+<header class="hero bai"><div class="wrap">
+<a class="back" href="../">← Danh mục bài tập</a>
+<div class="bai-dau"><div class="bai-anh"><img src="anh-bia.webp" alt="" width="640" height="480"></div>
+<div><p class="eyebrow">ROB 2.2 · Bài 7</p><h1>Robot Sorter (P2)</h1><p class="sub">Làm lần lượt 3 bước — xong bước này tự sang bước sau</p></div></div>
+</div></header>
+<main class="wrap"><div class="hd-grid">
+<div class="hd cam" data-hd="trac-nghiem" data-url="trac-nghiem.html"><span class="hd-icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></span><span class="hd-buoc">Bước 1</span><span class="hd-ten">Thử thách</span><span class="hd-mo">Nhìn chỗ cần lắp, chọn đúng chi tiết. Nhanh và đúng thì được nhiều sao ★.</span><span class="hd-di"></span></div>
+<div class="hd xanh" data-hd="tu-lap" data-url="bai-tap.html"><span class="hd-icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4h4v6h-4v4H9v-4H5V7h4z"/><circle cx="12" cy="10" r="1.6"/></svg></span><span class="hd-buoc">Bước 2</span><span class="hd-ten">Tự lắp robot</span><span class="hd-mo">Kéo từng chi tiết thả vào chỗ sáng cam cho đến khi xong cả robot.</span><span class="hd-di"></span></div>
+<div class="hd tim" data-hd="lap-trinh" data-url="xuong-sang-tao.html?mau=1"><span class="hd-icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span><span class="hd-buoc">Bước 3</span><span class="hd-ten">Lập trình</span><span class="hd-mo">Lắp robot ở Xưởng, kéo khối lệnh rồi cho robot chạy trên sa bàn.</span><span class="hd-di"></span></div>
+</div>
+<p class="hd-bat-dau"><a class="hd-nut" href="trac-nghiem.html">Bắt đầu <b>→</b></a></p></main>
+<script>(function () {
+  var slug = (/\/btvn\/([a-z0-9-]+)\//.exec(location.pathname) || [])[1], g = null;
+  try { g = parent !== window && parent.document.getElementById('lam-bai'); } catch (e) {}
+  function xong(hd) {
+    if (g) return (g.dataset.xong || '').split(' ').indexOf(hd) >= 0;
+    try { return localStorage.getItem('z1-xong-' + slug + '-' + hd) === '1'; } catch (e) { return false; }
+  }
+  var buoc = [].slice.call(document.querySelectorAll('.hd[data-hd]')), tiep = null;
+  buoc.forEach(function (b) {
+    var ok = xong(b.dataset.hd);
+    if (!ok && !tiep) tiep = b;
+    b.classList.add(ok ? 'xong' : b === tiep ? 'dang' : 'khoa');
+    b.querySelector('.hd-di').textContent = ok ? '✓ Đã xong' : b === tiep ? 'Đang làm' : '🔒 Làm xong bước trước';
+  });
+  // làm xong cả 3 bước: vào lại Xưởng (giữ robot + chương trình em đã làm, không đặt lại robot mẫu)
+  location.replace(tiep ? tiep.dataset.url : buoc[buoc.length - 1].dataset.url.split('?')[0]);
+})();</script></body></html>
