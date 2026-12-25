@@ -124,10 +124,12 @@ ${sections || '<div class="card empty"><h2>Con chưa có lớp nào đang học<
 
 // ---------- trang làm bài (bài của buổi và luyện thêm dùng chung) ----------
 // data-goc: bài đang làm — khung đi sang trang khác (vd. link "Danh mục bài tập" trong bài) thì lam-bai.js đưa cả trang về Luyện thêm
+// data-em: mã học sinh — Xưởng / sa bàn lưu bài làm dở trên máy theo từng em, các em dùng chung máy không thấy robot, code của nhau
+// data-du-an + data-du-an-ma: file dự án Lập trình đã nộp — máy chưa có bản này thì Xưởng tải về để em làm tiếp (viewer/xuong.js)
 // data-xong: các hoạt động đã nộp — trang bài trong khung đọc để đi lần lượt Thử thách → Tự lắp robot → Lập trình (mohinh/homework.mjs)
-function workPage(c, { kid, title, sub, url, endpoint, results }) {
+function workPage(c, { kid, title, sub, url, endpoint, results, project }) {
   return html(page({
-    user: c.user, title, bare: true, body: `<div class="practice" id="lam-bai" data-nop="${endpoint}" data-goc="${esc(url)}" data-luyen="/con/${kid.id}/luyen-them" data-xong="${esc(results.map(r => r.activity).join(' '))}">
+    user: c.user, title, bare: true, body: `<div class="practice" id="lam-bai" data-em="${kid.id}"${project ? ` data-du-an="${project.url}" data-du-an-ma="${project.id}"` : ''} data-nop="${endpoint}" data-goc="${esc(url)}" data-luyen="/con/${kid.id}/luyen-them" data-xong="${esc(results.map(r => r.activity).join(' '))}">
   <header class="practice-top">
     <a class="icon-btn" href="/con/${kid.id}" aria-label="Quay lại danh sách bài">←</a>
     <div class="practice-title"><b>${esc(title)}</b><small>${esc(kid.name)} · ${esc(sub)}</small></div>
@@ -148,12 +150,18 @@ function workPage(c, { kid, title, sub, url, endpoint, results }) {
   }));
 }
 
+/** File dự án (robot + chương trình) của lần nộp Lập trình gần nhất: { id, url } hoặc null. `tep`: đường dẫn tải file của dòng bài nộp. */
+const projectOf = (files, tep) => {
+  const f = (Array.isArray(files) ? files : []).filter(x => x.kind === 'du-an' && x.activity === 'lap-trinh').pop();
+  return f ? { id: f.id, url: `${tep}/${f.id}` } : null;
+};
+
 export async function practice(c, meetingId, studentId) {
   const kid = await guardianOf(c, studentId);
   const { m, hw } = await openMeeting(c, meetingId, kid.id);
-  const sb = await c.db.prepare('SELECT results FROM submissions WHERE meeting_id=? AND student_id=?').bind(m.id, kid.id).first();
+  const sb = await c.db.prepare('SELECT results, files FROM submissions WHERE meeting_id=? AND student_id=?').bind(m.id, kid.id).first();
   return workPage(c, { kid, title: hw.title, sub: `${courseCode(m.course)} · Buổi ${m.no}`, url: hw.url, endpoint: `/api/nop/${m.id}/${kid.id}`,
-    results: parseJson(sb?.results, []) });
+    results: parseJson(sb?.results, []), project: projectOf(parseJson(sb?.files, []), `/tep/${m.id}/${kid.id}`) });
 }
 
 // ---------- nhận bài nộp ----------
@@ -209,7 +217,7 @@ const kindOf = name => (/\.zero1\.json$/i.test(name) ? 'du-an' : 'anh');
  * Ghi một lần nộp vào bảng `table` (submissions: bài của buổi · practice: luyện thêm), dòng xác định bởi `keys` = `values`.
  * File lên R2 dưới `prefix/`; rev chống hai lần nộp cùng lúc đè nhau; file cũ cùng loại bị thay chỉ xoá sau khi đã ghi CSDL.
  */
-async function store(c, { table, keys, values, prefix, item }) {
+async function store(c, { table, keys, values, prefix, item, tep }) {
   const form = await readMultipart(c.request, 25 * 1024 * 1024);
   const result = parseResult(form.get('ket-qua'));
   const incoming = await checkFiles(result.activity, form.getAll('tep'));
@@ -244,7 +252,7 @@ async function store(c, { table, keys, values, prefix, item }) {
           .bind(JSON.stringify(results), JSON.stringify(files), t, ...values, row.rev).run()
         : await c.db.prepare(`INSERT INTO ${table}(${keys.join(',')},results,files,submitted_at,rev) VALUES(${keys.map(() => '?').join(',')},?,?,?,1) ON CONFLICT DO NOTHING`)
           .bind(...values, JSON.stringify(results), JSON.stringify(files), t).run();
-      if (done.meta.changes) saved = { results, replaced };
+      if (done.meta.changes) saved = { results, replaced, files };
     }
   } catch (error) {
     if (stored.length) await c.env.MODEL_FILES.delete(stored.map(f => f.key));
@@ -255,13 +263,13 @@ async function store(c, { table, keys, values, prefix, item }) {
     return fail(409, 'Đang có lần nộp khác cùng lúc — thử lại.');
   }
   if (saved.replaced.length) await c.env.MODEL_FILES.delete(saved.replaced.map(f => f.key)).catch(() => {});
-  return json({ ok: true, results: saved.results, html: resultLines(saved.results) });
+  return json({ ok: true, results: saved.results, html: resultLines(saved.results), duAn: projectOf(saved.files, tep) });
 }
 
 export async function submit(c, meetingId, studentId) {
   const kid = await guardianOf(c, studentId);
   const { m, hw } = await openMeeting(c, meetingId, kid.id);
-  return store(c, { table: 'submissions', keys: ['meeting_id', 'student_id'], values: [m.id, kid.id], prefix: `nop/${m.id}/${kid.id}`, item: hw });
+  return store(c, { table: 'submissions', keys: ['meeting_id', 'student_id'], values: [m.id, kid.id], prefix: `nop/${m.id}/${kid.id}`, item: hw, tep: `/tep/${m.id}/${kid.id}` });
 }
 
 // ---------- tải file bài nộp ----------
@@ -350,15 +358,16 @@ function practiceOf(slug) {
 export async function practiceFree(c, studentId, slug) {
   const kid = await guardianOf(c, studentId);
   const item = practiceOf(slug);
-  const row = await c.db.prepare('SELECT results FROM practice WHERE student_id=? AND slug=?').bind(kid.id, item.slug).first();
+  const row = await c.db.prepare('SELECT results, files FROM practice WHERE student_id=? AND slug=?').bind(kid.id, item.slug).first();
   return workPage(c, { kid, title: item.title, sub: item.course ? `Luyện thêm · ${courseCode(item.course)} · Buổi ${item.no}` : 'Luyện thêm',
-    url: item.url, endpoint: `/api/luyen/${kid.id}/${item.slug}`, results: parseJson(row?.results, []) });
+    url: item.url, endpoint: `/api/luyen/${kid.id}/${item.slug}`, results: parseJson(row?.results, []),
+    project: projectOf(parseJson(row?.files, []), `/tep/luyen/${kid.id}/${item.slug}`) });
 }
 
 export async function submitFree(c, studentId, slug) {
   const kid = await guardianOf(c, studentId);
   const item = practiceOf(slug);
-  return store(c, { table: 'practice', keys: ['student_id', 'slug'], values: [kid.id, item.slug], prefix: `luyen/${kid.id}/${item.slug}`, item });
+  return store(c, { table: 'practice', keys: ['student_id', 'slug'], values: [kid.id, item.slug], prefix: `luyen/${kid.id}/${item.slug}`, item, tep: `/tep/luyen/${kid.id}/${item.slug}` });
 }
 
 /** Giáo viên xem được bài luyện thêm của em đang học lớp mình (lớp chưa kết thúc). */

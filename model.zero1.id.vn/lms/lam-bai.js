@@ -87,6 +87,11 @@
           queue.shift();
           delay = 3000;
           const data = await res.json().catch(() => null);
+          if (data?.duAn) {   // bài vừa nộp là bản mới nhất: báo Xưởng ghi lại để lần sau mở không tải đè lên phần em sửa thêm
+            root.dataset.duAn = data.duAn.url;
+            root.dataset.duAnMa = data.duAn.id;
+            try { frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('zero1-da-nop')); } catch { /* khung đang chuyển trang */ }
+          }
           if (data?.html !== undefined) { document.getElementById('ket-qua-ds').innerHTML = data.html; panel.hidden = false; }
           show(queue.length ? 'Đang nộp bài…' : '✓ Đã nộp cho thầy cô', queue.length ? 'cho' : 'ok');
           continue;

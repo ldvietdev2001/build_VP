@@ -54,6 +54,8 @@ const FLASH = {
   'da-them': 'Đã thêm học sinh vào lớp.',
   'da-co': 'Học sinh này đã ở trong lớp.',
   'da-xoa': 'Đã xoá học sinh khỏi lớp.',
+  'da-sua-hs': 'Đã lưu thông tin học sinh.',
+  'mk-da-cap': 'Không cấp thêm mật khẩu: mật khẩu của phụ huynh này vừa được đổi. Mật khẩu cấp gần nhất vẫn dùng được — cần mật khẩu khác thì bấm Cấp lại mật khẩu lần nữa.',
   'da-doi-mk': 'Đã đổi mật khẩu.',
   'da-cham': 'Đã lưu điểm và nhận xét.',
   'da-mo': 'Đã mở bài về nhà của buổi này.',

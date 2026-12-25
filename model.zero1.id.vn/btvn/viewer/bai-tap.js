@@ -14,6 +14,7 @@
 // Trong trang làm bài của LMS: data-xong của trang cha (theo bài đã nộp, lam-bai.js cập nhật khi nhận kết quả); ngoài LMS: localStorage.
 const TIEN_DO=(()=>{ const slug=(/\/btvn\/([a-z0-9-]+)\//.exec(location.pathname)||[])[1]||'', THU_TU=['trac-nghiem','tu-lap','lap-trinh'];
   let g=null; try{ g=window.parent!==window&&window.parent.document.getElementById('lam-bai'); }catch(e){}
+  window.__khoaTen='z1-ten-hs'+(g&&g.dataset.em?'@'+g.dataset.em:'');   // tên em gõ ở màn mở đầu: nhớ riêng từng em
   const xong=hd=>{ if(g) return (g.dataset.xong||'').split(' ').includes(hd); try{ return localStorage.getItem('z1-xong-'+slug+'-'+hd)==='1'; }catch(e){ return false; } };
   return { xong,
     danhDau:hd=>{ try{ localStorage.setItem('z1-xong-'+slug+'-'+hd,'1'); }catch(e){} },
@@ -240,7 +241,7 @@ function manBatDau(){
   <p><b>${QS.length} câu</b> · đúng ngay lần đầu được ${saoHTML(2)} · đúng lần thứ hai được ${saoHTML(1)}</p></div>
   <label class="bt-ten">Tên của em<input id="ten" maxlength="40" placeholder="VD: Minh Anh – lớp 2A" autocomplete="off"></label>
   <div class="warnbox">Bước 1/3. Làm xong em sang ngay <b>Tự lắp robot</b>, rồi tới <b>Lập trình</b>.</div>`;
-  try{document.getElementById('ten').value=localStorage.getItem('z1-ten-hs')||'';}catch(e){}
+  try{document.getElementById('ten').value=localStorage.getItem(window.__khoaTen)||'';}catch(e){}
   renderNav();
   const bN=document.getElementById('bNext'); bN.disabled=false; bN.textContent='BẮT ĐẦU ▶';
   document.getElementById('bPrev').hidden=true;
@@ -332,7 +333,7 @@ function renderNav(){
   Z1.nhanBuoc(qi<0?'<b>BÀI TẬP</b> · Thử thách lắp ghép':qi>=QS.length?'<b>KẾT QUẢ</b> · '+tongSao()+'/'+SAO_MAX+' ★':`<b>CÂU ${qi+1}</b>/${QS.length} · Chi tiết nào lắp tiếp theo?`);
 }
 document.getElementById('bNext').onclick=()=>{
-  if(qi<0){ const t=document.getElementById('ten'); tenHS=(t&&t.value.trim())||''; try{localStorage.setItem('z1-ten-hs',tenHS);}catch(e){} t0=Date.now(); cauHoi(0); return; }
+  if(qi<0){ const t=document.getElementById('ten'); tenHS=(t&&t.value.trim())||''; try{localStorage.setItem(window.__khoaTen,tenHS);}catch(e){} t0=Date.now(); cauHoi(0); return; }
   if(qi<QS.length-1){ const n=KQ.findIndex((r,i)=>i>qi&&!r.xong); cauHoi(n<0?qi+1:n); }
   else manKetQua();
 };

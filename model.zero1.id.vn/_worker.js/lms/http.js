@@ -51,4 +51,10 @@ export const str = (form, name, max = 200) => String(form.get(name) ?? '').trim(
 export const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
   .toLowerCase().replace(/\s+/g, ' ').trim();
 
+/** So tên người: giữ dấu ("Lê Ân" khác "Lê An"), chỉ bỏ qua hoa / thường và khoảng trắng thừa. */
+export const sameName = (a, b) => {
+  const key = s => String(s ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+  return key(a) === key(b);
+};
+
 export const isId = v => /^[a-f0-9-]{36}$/.test(v);

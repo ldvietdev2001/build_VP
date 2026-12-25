@@ -89,7 +89,11 @@ const BUOC=12.7, NUA=BUOC/2;
 const panel=document.getElementById('panel'), mainEl=canvas.parentElement;
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 // bỏ phần trước /btvn/ — bản Zero1 có /api/v1/model-library/<vé>/ phía trước, vé đổi mỗi 6 giờ (docs/robotics-homework.md §2)
-const KHOA='z1-xuong-'+location.pathname.replace(/^.*?\/btvn\//, '/');
+// Trong trang làm bài của LMS, bài làm dở lưu trên máy theo từng em (data-em của trang cha): các em dùng chung máy không thấy robot, code của nhau.
+const LMS=(()=>{ try{ return window.parent!==window&&window.parent.document.getElementById('lam-bai')||null; }catch(e){ return null; } })();
+const EM=LMS&&LMS.dataset.em?'@'+LMS.dataset.em:'', BAI_LUU=location.pathname.replace(/^.*?\/btvn\//, '/')+EM;
+window.__em=EM;   // sa-ban.js dùng chung hậu tố này
+const KHOA='z1-xuong-'+BAI_LUU, KHOA_CODE='zero1.saban.khoi.v2:'+BAI_LUU;
 const TRONG_KHUNG=window.parent!==window;   // bản Zero1: trang nằm trong khung của app Zero1 Homework → nộp thẳng, không tải file
 // bản Zero1, giáo viên chấm bài trong LMS (?xem): nạp robot + chương trình học sinh nộp, không ghi gì vào máy giáo viên
 const XEM=TRONG_KHUNG&&/[?&]xem\b/.test(location.search);
@@ -406,7 +410,26 @@ function donCam(){ if(!camTay.size) return; [...camTay].forEach(o=>{ if(o.parent
     if(cum.some(chamBan)) cum.forEach(x=>camTay.delete(x)); }); }
 function ghi(){donCam(); lichSu.push(JSON.stringify(trangThai())); if(lichSu.length>80) lichSu.shift(); luu();}
 function hoanTac(){ if(lichSu.length<2){ if(lichSu.length===1){lichSu.pop(); napTrangThai([]); luu();} return;} lichSu.pop(); napTrangThai(JSON.parse(lichSu[lichSu.length-1])); luu(); thongBao('↶ Đã hoàn tác.'); }
-function luu(){if(XEM) return; try{localStorage.setItem(KHOA,JSON.stringify({ten:document.getElementById('tenRobot')?.value||'',ds:trangThai()}));}catch(e){}}
+// tu: mã file dự án (lần nộp) mà bản lưu trên máy này nối tiếp — khác mã đang có trên máy chủ nghĩa là em đã nộp bản mới hơn từ máy khác
+let tuBai='';
+const maNop=()=>LMS&&LMS.dataset.duAnMa||'';
+function luu(){if(XEM) return; try{localStorage.setItem(KHOA,JSON.stringify({ten:document.getElementById('tenRobot')?.value||'',ds:trangThai(),tu:tuBai}));}catch(e){}}
+window.addEventListener('zero1-da-nop',()=>{ tuBai=maNop(); luu(); });
+// Bài đã nộp mà máy này chưa có (máy khác, trình duyệt đã xoá dữ liệu): tải robot + chương trình đã nộp về làm tiếp.
+// Tải không được thì giữ nguyên bản trên máy và KHÔNG nhận mã lần nộp, để lần sau mở lại còn tải tiếp.
+async function layBaiDaNop(){
+  let cu=null; try{ cu=JSON.parse(localStorage.getItem(KHOA)||'null'); }catch(e){}
+  tuBai=cu&&cu.tu||'';
+  if(XEM||GV_THAT||!maNop()||(cu&&cu.tu===maNop())) return {du:cu||{}};
+  try{
+    const r=await fetch(LMS.dataset.duAn,{credentials:'same-origin'}); if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json(); if(!Array.isArray(d.robot)) throw new Error('file dự án hỏng');
+    tuBai=maNop(); const du={ten:typeof d.ten==='string'?d.ten:'',ds:d.robot,tu:tuBai};
+    window.__khoiNop=d.khoi||null;
+    try{ localStorage.setItem(KHOA,JSON.stringify(du)); if(d.khoi) localStorage.setItem(KHOA_CODE,JSON.stringify(d.khoi)); else localStorage.removeItem(KHOA_CODE); }catch(e){}
+    return {du,taiVe:true,cu:cu&&cu.ds&&cu.ds.length?cu.ds:null};
+  }catch(e){ return {du:cu||{},loi:true}; }
+}
 function chup(ds){return ds.map(o=>({o,p:o.position.clone(),q:o.quaternion.clone()}));}
 function traLai(s){s.forEach(x=>{x.o.position.copy(x.p); x.o.quaternion.copy(x.q); x.o.updateMatrixWorld(true);});}
 // áp thay đổi: hợp lệ thì ghi, không thì trả về + báo
@@ -820,7 +843,7 @@ async function nopBai(){
   const ten=(document.getElementById('tenRobot').value.trim()||'Robot của em').slice(0,40), tep=ten.replace(/[\\/:*?"<>|]+/g,'-');
   const anh=await (await fetch(anhRobot())).blob();
   let khoi=null;
-  try{ khoi=window.SaBan?window.SaBan.khoi():JSON.parse(localStorage.getItem('zero1.saban.khoi.v2:'+location.pathname.replace(/^.*?\/btvn\//,'/'))||localStorage.getItem('zero1.saban.khoi.v1')||'null'); }catch(e){}
+  try{ khoi=window.SaBan?window.SaBan.khoi():JSON.parse(localStorage.getItem(KHOA_CODE)||'null')||window.__khoiNop||null; }catch(e){}
   const soKhoi=khoi?(JSON.stringify(khoi).match(/"type":/g)||[]).length:0;
   // sa bàn đang chọn + kết quả tự chấm lần chạy gần nhất (đề riêng của bài có tiêu chí chấm)
   const ST_=window.SaBan&&window.SaBan.ST&&window.SaBan.ST(), deSB=ST_&&ST_.deDangChon||null, kq=window.__ketQuaSaBan||null;
@@ -844,8 +867,7 @@ function locKhay(){ const q=(document.getElementById('timCT')?.value||'').trim()
     k.hidden=!ok; if(ok) n++; });
   document.querySelectorAll('.xs-nhom button').forEach(b=>b.classList.toggle('on',b.dataset.n===locNhom));
   const tr=document.getElementById('khayTrong'); if(tr) tr.hidden=n>0; }
-function vePanel(){
-  let du={}; try{du=JSON.parse(localStorage.getItem(KHOA)||'{}');}catch(e){}
+function vePanel(du){
   const coLoc=TU_DO||LOAI.length>30, dem=k=>LOAI.filter(pn=>nhomCua(pn)===k).length;
   const loc=coLoc?`<input class="xs-tim" id="timCT" type="search" placeholder="Tìm chi tiết… (VD: 4x6, chốt đỏ, motor)" aria-label="Tìm chi tiết">
   <div class="xs-nhom"><button data-n="all" class="on">Tất cả <small>${LOAI.length}</small></button>${NHOM.filter(n=>dem(n[0])).map(n=>`<button data-n="${n[0]}">${n[1]} <small>${dem(n[0])}</small></button>`).join('')}</div>`:'';
@@ -864,7 +886,7 @@ function vePanel(){
     panel.querySelectorAll('.xs-nhom button').forEach(b=>b.onclick=()=>{locNhom=b.dataset.n; locKhay();}); }
   document.getElementById('tenRobot').addEventListener('input',luu);
   document.getElementById('moSaBan').onclick=moSaBan;
-  veCongCu(); return du;
+  veCongCu();
 }
 function veCongCu(){
   const el=document.getElementById('cc'); if(!el) return;
@@ -890,6 +912,7 @@ function veCongCu(){
     <button data-a="ht" title="Hoàn tác (Ctrl+Z)">↶ Hoàn tác</button>
     <button data-a="nc" class="${namCham?'on':''}" title="Tự khớp lỗ với chốt / lưới lỗ VEX GO">🧲 Khớp lỗ</button>
     <button data-a="nhin" title="Nhìn toàn bộ">⌖ Nhìn toàn bộ</button>
+    ${TU_DO||XEM?'':'<button data-a="mau" title="Thay robot đang có bằng robot hoàn chỉnh của bài (Hoàn tác được)">🤖 Robot mẫu</button>'}
     <button data-a="het" class="do" title="Xoá toàn bộ sa bàn">Xoá hết</button>
   </div>`;
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>(boPhim(),{
@@ -898,7 +921,7 @@ function veCongCu(){
     cum:()=>{cumCua([...chon]).forEach(o=>chon.add(o)); veChon(); thongBao('🔗 Đã chọn cả cụm: '+chon.size+' chi tiết. Kéo một chi tiết để dời cả cụm.');},
     nhieu:()=>{nhieu=!nhieu; veCongCu(); thongBao(nhieu?'☑ Chạm từng chi tiết để chọn / bỏ chọn. Kéo một chi tiết đã chọn để dời cả nhóm.':'');},
     all:()=>{ban.children.forEach(o=>chon.add(o)); veChon(); thongBao(chon.size?'Đang chọn <b>'+chon.size+'</b> chi tiết.':'Sa bàn đang trống.');},
-    ht:hoanTac, nc:()=>{namCham=!namCham; veCongCu();}, nhin:()=>nhinTong(false), het:xoaHet})[b.dataset.a]());
+    ht:hoanTac, nc:()=>{namCham=!namCham; veCongCu();}, nhin:()=>nhinTong(false), mau:()=>{ if(khoaLapTrinh()) return baoKhoa(); datRobotMau(); thongBao('🤖 Đã đặt robot hoàn chỉnh của bài. Bấm <b>↶ Hoàn tác</b> để lấy lại robot trước đó.','ok'); }, het:xoaHet})[b.dataset.a]());
 }
 let phim=null;   // đang dời bằng phím mũi tên qua chỗ chưa hợp lệ: {ds, snap = chỗ hợp lệ cuối}
 function boPhim(){ if(!phim) return false; traLai(phim.snap); phim=null; veChon(); thongBao('↩ Chỗ đang dời tới chưa lắp được — đã đưa về chỗ cũ.'); return true; }
@@ -941,7 +964,9 @@ else if(TRONG_KHUNG&&!TU_DO){ bN.textContent='📤 NỘP CHO THẦY CÔ'; bN.onc
 else { bN.textContent=TU_DO?'📷 CHỤP ẢNH':'📷 CHỤP ẢNH NỘP'; bN.onclick=chupAnh; }
 document.getElementById('bReplay').hidden=true; document.getElementById('bFade').hidden=true;
 document.getElementById('bView').onclick=()=>nhinTong(false);
-const du=vePanel(); veNutSaBan(); napTrangThai(XEM?[]:du.ds||[]); if(ban.children.length) lichSu.push(JSON.stringify(trangThai()));
+const BAI=await layBaiDaNop(), du=BAI.du; vePanel(XEM?{}:du); veNutSaBan();
+if(BAI.cu){ napTrangThai(BAI.cu); lichSu.push(JSON.stringify(trangThai())); }   // bản dở trên máy này trước khi tải bài đã nộp: Hoàn tác lấy lại được
+napTrangThai(XEM?[]:du.ds||[]); if(ban.children.length) lichSu.push(JSON.stringify(trangThai()));
 function resize(){const r=mainEl.getBoundingClientRect(); renderer.setSize(r.width,r.height,false); camera.aspect=r.width/Math.max(1,r.height); camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(mainEl); resize(); nhinTong(true);
 Z1.khung({onLayout:()=>{resize();}});
@@ -960,6 +985,8 @@ if(XEM){   // LMS gửi file dự án (<tên>.zero1.json) học sinh đã nộp 
 }
 document.getElementById('loading').remove();
 if(!ban.children.length) thongBao('👉 Kéo một chi tiết từ khay ra sa bàn để bắt đầu.');
+if(BAI.taiVe) thongBao('📂 Đã mở lại bài em đã nộp: '+ban.children.length+' chi tiết'+(window.__khoiNop?' và chương trình':'')+'. Em làm tiếp rồi nộp lại được.','ok');
+if(BAI.loi) thongBao('⚠ Chưa tải được bài em đã nộp (mạng yếu?). Tải lại trang để thử lại — bài đã nộp vẫn còn ở chỗ thầy cô.','no');
 const dayG=new THREE.Group(); scene.add(dayG); const matDay=new THREE.MeshStandardMaterial({color:0x1d2025,roughness:.85}); let kyDay='';
 function veDay(){   // thân dây: thẳng khi căng, võng xuống khi chùng, nằm trên mặt bàn nếu chạm bàn
   const dau=ban.children.filter(o=>o.userData.day), ky=dau.map(o=>o.userData.day.id+'.'+o.userData.day.dau+':'+o.position.toArray().map(v=>v.toFixed(1))+o.quaternion.toArray().map(v=>v.toFixed(3))).join('|');
@@ -998,7 +1025,7 @@ requestAnimationFrame(tick);
 if(/[?&]xuat-chi-tiet\b/.test(location.search)){ const pre=document.createElement('pre'); pre.id='chi-tiet-json'; pre.textContent=JSON.stringify(xuatTT()); document.body.appendChild(pre); }
 (function donNen(){ const pn=LOAI.find(p=>!TT[p]); if(!pn) return; setTimeout(()=>{ tt(pn); donNen(); },120); })();
 // ---- sa bàn: viewer/sa-ban.js + blockly.min.js tải khi bấm nút ----
-const SA_BAN_V='f249a47e', BLOCKLY_V='d6cad309';
+const SA_BAN_V='b4d99dff', BLOCKLY_V='d6cad309';
 window.__XN={trongVat,tatCa,laChot,trucChot,loTG,keNoi,xuyenLo,chotLien,MODEL,taoChiTiet,tt,toWorld,dirWorld,hopTG,DAY,E,V,banDay,
   ten:o=>MODEL.names[o.userData.pn], tenRobot:()=>((document.getElementById('tenRobot')||{}).value||'').trim(), thongBao};
 async function moSaBan(){
@@ -1047,14 +1074,15 @@ function robotMau(){ const ten2pn={}; LOAI.forEach(p=>{ if(!(MODEL.names[p] in t
     const W=T.multiply(S0.clone().invert()), p=V(), q=new THREE.Quaternion(), sc=V(); W.decompose(p,q,sc);
     out.push({pn,p:p.toArray(),q:q.toArray()}); }));
   return out; }
-if(/[?&]mau=1\b/.test(location.search)&&!TU_DO&&khoaLapTrinh()){ history.replaceState(null,'',location.pathname); baoKhoa(); }
-else if((/[?&]mau=1\b/.test(location.search)||GV_THAT)&&!TU_DO){ (async()=>{
-  const cu=ban.children.length?JSON.stringify(trangThai()):null;
-  const ds=robotMau(); if(!ds.length) return; napTrangThai(ds);
+function datRobotMau(){ const ds=robotMau(); if(!ds.length) return false; const cu=ban.children.length?JSON.stringify(trangThai()):null; napTrangThai(ds);
   const b=new THREE.Box3(), bz=new THREE.Box3(); ban.children.forEach(o=>{ const h=hopTG(o); b.union(h); if(!/^(Motor|LED Bumper|Mắt|Nam châm điện)/.test(MODEL.names[o.userData.pn])) bz.union(h); }); if(bz.isEmpty()) bz.copy(b);   // dây cáp của thiết bị buông dài, không tính khi đặt robot xuống bàn
   ban.children.forEach(o=>{ o.position.z-=bz.min.z; o.position.x-=(b.min.x+b.max.x)/2; o.position.y-=(b.min.y+b.max.y)/2; o.updateMatrixWorld(true); });
-  if(cu&&!lichSu.length) lichSu.push(cu); ghi(); nhinTong(true);
+  if(cu&&!lichSu.length) lichSu.push(cu); ghi(); nhinTong(true); return true; }
+if(/[?&]mau=1\b/.test(location.search)&&!TU_DO&&khoaLapTrinh()){ history.replaceState(null,'',location.pathname); baoKhoa(); }
+else if((/[?&]mau=1\b/.test(location.search)||GV_THAT)&&!TU_DO){ (async()=>{
+  const giu=!GV_THAT&&ban.children.length>0;   // em đã có robot (sửa dở hôm trước / đã nộp): làm tiếp robot đó, không thay bằng robot mẫu
+  if(!giu&&!datRobotMau()) return;
   history.replaceState(null,'',location.pathname);
-  thongBao('Đã đặt robot hoàn chỉnh của bài lên Xưởng'+(cu?' (bấm ↶ Hoàn tác để lấy lại robot em tự lắp trước đó)':'')+'. Đang mở sa bàn…','ok');
+  thongBao(giu?'Đã mở robot em đang làm. Muốn lấy lại robot hoàn chỉnh của bài thì bấm <b>🤖 Robot mẫu</b>. Đang mở sa bàn…':'Đã đặt robot hoàn chỉnh của bài lên Xưởng. Đang mở sa bàn…','ok');
   await new Promise(r=>setTimeout(r,400)); moSaBan(); })().catch(Z1.loi); }
 })().catch(Z1.loi);

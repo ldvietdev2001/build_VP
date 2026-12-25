@@ -15,6 +15,7 @@
 // Trong trang làm bài của LMS: data-xong của trang cha (theo bài đã nộp, lam-bai.js cập nhật khi nhận kết quả); ngoài LMS: localStorage.
 const TIEN_DO=(()=>{ const slug=(/\/btvn\/([a-z0-9-]+)\//.exec(location.pathname)||[])[1]||'', THU_TU=['trac-nghiem','tu-lap','lap-trinh'];
   let g=null; try{ g=window.parent!==window&&window.parent.document.getElementById('lam-bai'); }catch(e){}
+  window.__khoaTen='z1-ten-hs'+(g&&g.dataset.em?'@'+g.dataset.em:'');   // tên em gõ ở màn mở đầu: nhớ riêng từng em
   const xong=hd=>{ if(g) return (g.dataset.xong||'').split(' ').includes(hd); try{ return localStorage.getItem('z1-xong-'+slug+'-'+hd)==='1'; }catch(e){ return false; } };
   return { xong,
     danhDau:hd=>{ try{ localStorage.setItem('z1-xong-'+slug+'-'+hd,'1'); }catch(e){} },
@@ -349,13 +350,13 @@ function manBatDau(){ tKet=0;
   <h4 class="lg-h">EM MUỐN LẮP</h4>
   <div class="lg-pham"><button class="lg-p on" data-p="-1">Cả robot · ${SUBS.filter(s=>!s.tuDong).length} bước</button>${PHASES.map((p,i)=>{const ks=SUBS.map((s,k)=>s.phase===i?k:-1).filter(k=>k>=0); return `<button class="lg-p" data-p="${i}">${i+1}. ${esc(p)} · ${ks.length}</button>`;}).join('')}</div>
   <div class="warnbox">Bước 2/3. Lắp xong <b>cả robot</b> em sang ngay <b>${CO_THIET_BI?'Lập trình':'Lắp sáng tạo'}</b>.</div>`;
-  try{document.getElementById('ten').value=localStorage.getItem('z1-ten-hs')||'';}catch(e){}
+  try{document.getElementById('ten').value=localStorage.getItem(window.__khoaTen)||'';}catch(e){}
   panel.querySelectorAll('.lg-p').forEach(b=>b.onclick=()=>{panel.querySelectorAll('.lg-p').forEach(x=>x.classList.toggle('on',x===b));});
   renderNav();
   const bN=document.getElementById('bNext'); bN.disabled=false; bN.textContent='BẮT ĐẦU ▶'; bN.style.cssText='';
 }
 function batDau(){
-  const t=document.getElementById('ten'); tenHS=(t&&t.value.trim())||''; try{localStorage.setItem('z1-ten-hs',tenHS);}catch(e){}
+  const t=document.getElementById('ten'); tenHS=(t&&t.value.trim())||''; try{localStorage.setItem(window.__khoaTen,tenHS);}catch(e){}
   const p=+(panel.querySelector('.lg-p.on')||{dataset:{p:-1}}).dataset.p;
   pham=p<0?[0,N-1]:[SUBS.findIndex(s=>s.phase===p),SUBS.map(s=>s.phase).lastIndexOf(p)];
   SUBS.forEach(S=>S.slots.forEach(s=>s.done=false)); sai=goiY=keoDung=0; t0=Date.now(); tKet=0;

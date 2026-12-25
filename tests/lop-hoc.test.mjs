@@ -399,3 +399,109 @@ test('trang làm bài: chỉ chặn điện thoại (cạnh ngắn < 520px), má
   const js = readFileSync(fileURLToPath(new URL('../model.zero1.id.vn/lms/lam-bai.js', import.meta.url)), 'utf8');
   assert.match(js, /Math\.min\(screen\.width, screen\.height\) < 520\)/);
 });
+
+const tabOf = async (cookie, cls) => (await go(`/lop/${cls}/hoc-sinh`, { cookie })).text();
+const kidIds = name => db.prepare('SELECT id FROM students WHERE name=?').bind(name).all().results.map(r => r.id);
+const parentOf = login => db.prepare("SELECT id, name, version FROM accounts WHERE email=?").bind(login).first();
+const login = async (email, password) => (await go('/dang-nhap', { method: 'POST', body: form({ email, password, next: '/' }) }));
+const cookieOf = r => r.headers.get('set-cookie').split(';')[0];
+const pwOf = text => /class="pw">([a-z2-9]{10})</.exec(text)?.[1];
+
+test('sửa học sinh: đổi tên, ngày sinh, số phụ huynh nhập sai — bài đã nộp còn nguyên, số cũ không còn thấy em', async () => {
+  const staff = await as('staff@t.vn');
+  const add = await (await go(`/lop/${ids.cls}/hoc-sinh/them`, { cookie: staff, method: 'POST', body: form({ name: 'Bé Gõ Nhầm', parentName: 'Mẹ Bé', phone: '0987111111' }) })).text();
+  const wrong = cookieOf(await login('0987111111', pwOf(add)));
+  const [kid] = kidIds('Bé Gõ Nhầm'), p = parentOf('0987111111'), url = `/lop/${ids.cls}/hoc-sinh/${kid}/sua`;
+  assert.equal((await go(`/api/nop/${ids.meet[1]}/${kid}`, { cookie: wrong, method: 'POST', body: submission(quiz) })).status, 200);
+  assert.match(await tabOf(staff, ids.cls), new RegExp(`${kid}/sua"`));
+  assert.equal((await go(url, { cookie: staff })).status, 200);
+  for (const who of ['lan@t.vn', '0912000002']) assert.notEqual((await go(url, { cookie: await as(who) })).status, 200);   // chỉ nhân sự / admin / dev
+  const save = extra => go(url, { cookie: staff, method: 'POST', body: form({ name: 'Bé Gõ Đúng', birth: '02/03/2018', note: '', [`ten-${p.id}`]: 'Mẹ Bé', [`sdt-${p.id}`]: '0987111111', ...extra }) });
+  for (const bad of [{ name: '' }, { birth: '31/02/2018' }, { [`sdt-${p.id}`]: '123' }, { [`ten-${p.id}`]: '' }]) assert.equal((await save(bad)).status, 400);
+  assert.equal(kidIds('Bé Gõ Nhầm').length, 1);   // sai thì chưa lưu gì
+  // số của giáo viên / nhân sự không dùng được cho phụ huynh
+  db.prepare("INSERT INTO accounts(id,name,email,password_hash,role,status) VALUES(?,?,?,?,'teacher','active')").bind(crypto.randomUUID(), 'GV số', '0987999999', 'x:y').run();
+  assert.equal((await save({ [`sdt-${p.id}`]: '0987999999' })).status, 400);
+  const done = await save({ [`sdt-${p.id}`]: '+84 987 222 222' });
+  assert.equal(done.status, 200);
+  const password = pwOf(await done.text());
+  assert.equal((await go('/con', { cookie: wrong })).headers.get('location')?.startsWith('/dang-nhap'), true);   // máy giữ số cũ bị thoát
+  assert.equal((await login('0987111111', pwOf(add))).headers.get('set-cookie'), null);
+  const right = cookieOf(await login('0987222222', password));
+  assert.match(await (await go(`/con/${kid}`, { cookie: right })).text(), /Bé Gõ Đúng[\s\S]*Đã nộp/);   // cùng hồ sơ: bài cũ còn
+  assert.equal(db.prepare('SELECT birth_date FROM students WHERE id=?').bind(kid).first().birth_date, '2018-03-02');
+});
+
+test('sửa số phụ huynh khi tài khoản có nhiều con: phải chọn phạm vi; chỉ một em thì anh chị em giữ nguyên', async () => {
+  const staff = await as('staff@t.vn'), add = body => go(`/lop/${ids.cls}/hoc-sinh/them`, { cookie: staff, method: 'POST', body: form(body) });
+  const first = pwOf(await (await add({ name: 'Con Cả', parentName: 'Ba Hai Con', phone: '0987333331' })).text());
+  await add({ name: 'Con Lạc', phone: '0987333331' });
+  const p = parentOf('0987333331'), [lac] = kidIds('Con Lạc'), [ca] = kidIds('Con Cả');
+  const save = extra => go(`/lop/${ids.cls}/hoc-sinh/${lac}/sua`, { cookie: staff, method: 'POST', body: form({ name: 'Con Lạc', [`ten-${p.id}`]: 'Mẹ Lạc', [`sdt-${p.id}`]: '0987333332', ...extra }) });
+  assert.equal((await save({})).status, 400);
+  assert.ok(pwOf(await (await save({ [`pham-vi-${p.id}`]: 'rieng' })).text()));
+  const kids = login => db.prepare('SELECT g.student_id AS id FROM guardians g JOIN accounts a ON a.id=g.parent_id WHERE a.email=?').bind(login).all().results.map(r => r.id);
+  assert.deepEqual([kids('0987333331'), kids('0987333332')], [[ca], [lac]]);
+  assert.ok((await login('0987333331', first)).headers.get('set-cookie'));   // phụ huynh cũ không bị ảnh hưởng
+  // chuyển về số đã có tài khoản: không cấp mật khẩu mới
+  const q = parentOf('0987333332');
+  const back = await go(`/lop/${ids.cls}/hoc-sinh/${lac}/sua`, { cookie: staff, method: 'POST', body: form({ name: 'Con Lạc', [`ten-${q.id}`]: 'Mẹ Lạc', [`sdt-${q.id}`]: '0987333331' }) });
+  assert.equal(pwOf(await back.text()), undefined);
+  assert.equal(kids('0987333331').length, 2);
+  // cả nhà đổi số
+  assert.ok(pwOf(await (await save({ [`sdt-${p.id}`]: '0987333339', [`pham-vi-${p.id}`]: 'tat-ca' })).text()));
+  assert.equal(kids('0987333339').length, 2);
+  assert.equal(parentOf('0987333331'), null);
+});
+
+test('hai em tên chỉ khác dấu ("Lê Ân" / "Lê An"): hỏi lại, không tự gộp; gõ khác hoa thường vẫn là một em', async () => {
+  const staff = await as('staff@t.vn'), phone = '0987444441', add = body => go(`/lop/${ids.cls}/hoc-sinh/them`, { cookie: staff, method: 'POST', body: form({ phone, ...body }) });
+  const n = () => db.prepare('SELECT COUNT(*) AS n FROM guardians g JOIN accounts a ON a.id=g.parent_id WHERE a.email=?').bind(phone).first().n;
+  await add({ name: 'Vũ Ân' });
+  assert.match((await add({ name: ' vũ  ân ' })).headers.get('location'), /da-co/);
+  const ask = await add({ name: 'Vũ An' }), text = await ask.text(), [an] = kidIds('Vũ Ân');
+  assert.match(text, /tên gần giống/);
+  assert.match(text, new RegExp(`name="trung" value="${an}"`));
+  assert.equal(n(), 1);
+  assert.match((await add({ name: 'Vũ An', trung: an })).headers.get('location'), /da-co/);   // cùng một em
+  assert.equal(n(), 1);
+  assert.match((await add({ name: 'Vũ An', trung: 'moi' })).headers.get('location'), /da-them/);
+  assert.equal(n(), 2);
+  // Excel: hai dòng khác dấu trong cùng file là hai em; gần giống em đã có từ trước thì báo để thêm tay
+  const csv = 'Họ và tên học sinh,Số điện thoại phụ huynh\nĐỗ Hoà,0987444442\nĐỗ Hoa,0987444442\nVu An,0987444441\n';
+  const rows = await parseImport(new File([csv], 'ds.csv'));
+  assert.equal(rows.filter(r => r.errors.length).length, 0);
+  const r = await (await go(`/lop/${ids.cls}/nhap/xac-nhan`, { cookie: staff, method: 'POST', body: form({ 'du-lieu': JSON.stringify(rows) }) })).text();
+  assert.match(r, /2 học sinh vào lớp/);
+  assert.match(r, /tên gần giống/);
+  assert.equal(n(), 2);
+});
+
+test('cấp lại mật khẩu: tải lại trang gửi lại biểu mẫu cũ không sinh mật khẩu thứ hai', async () => {
+  const staff = await as('staff@t.vn');
+  await go(`/lop/${ids.cls}/hoc-sinh/them`, { cookie: staff, method: 'POST', body: form({ name: 'Bé F Năm', phone: '0987555551' }) });
+  const p = parentOf('0987555551'), url = `/lop/${ids.cls}/phu-huynh/${p.id}/mat-khau`;
+  assert.match(await tabOf(staff, ids.cls), new RegExp(`${p.id}/mat-khau"[\\s\\S]{0,200}name="ver" value="${p.version}"`));
+  const reset = ver => go(url, { cookie: staff, method: 'POST', body: form({ ver }) });
+  const password = pwOf(await (await reset(p.version)).text());
+  assert.ok(password);
+  const again = await reset(p.version);
+  assert.equal(again.status, 303);
+  assert.match(again.headers.get('location'), /mk-da-cap/);
+  assert.ok((await login('0987555551', password)).headers.get('set-cookie'));   // mật khẩu vừa gửi phụ huynh vẫn dùng được
+  assert.ok(pwOf(await (await reset(p.version + 1)).text()));                     // bấm lại từ trang mới thì cấp bình thường
+});
+
+test('làm tiếp bài trên máy khác: trang làm bài đưa file dự án đã nộp, mỗi em một ngăn lưu', async () => {
+  const ph = await as('0912000002'), url = `/lam/${ids.meet[3]}/${ids.binh}`, nop = body => go(`/api/nop/${ids.meet[3]}/${ids.binh}`, { cookie: ph, method: 'POST', body });
+  const before = await (await go(url, { cookie: ph })).text();
+  assert.match(before, new RegExp(`data-em="${ids.binh}"`));
+  assert.doesNotMatch(before, /data-du-an/);
+  await nop(submission(quiz)); await nop(submission(lap));
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0]), project = JSON.stringify({ zero1Xuong: 1, robot: [], khoi: { blocks: {} } });
+  const r = await (await nop(submission({ activity: 'lap-trinh', summary: 'Lập trình: robot "X"' }, [['a.png', png], ['a.zero1.json', project]]))).json();
+  const page = await (await go(url, { cookie: ph })).text();
+  assert.match(page, new RegExp(`data-du-an="${r.duAn.url}" data-du-an-ma="${r.duAn.id}"`));
+  assert.equal(await (await go(r.duAn.url, { cookie: ph })).text(), project);
+  assert.equal((await go(r.duAn.url, { cookie: await as('0912000001') })).status, 404);
+});

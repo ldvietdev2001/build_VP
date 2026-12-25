@@ -441,7 +441,10 @@ function taiDeBai(){
   }).catch(()=>{});
   return napDeBai;
 }
-const KHOA_SB='zero1.saban.tuve.v1', KHOA_KHOI='zero1.saban.khoi.v2:'+location.pathname.replace(/^.*?\/btvn\//,'/'), KHOA_KHOI_CU='zero1.saban.khoi.v1';   // chương trình lưu riêng từng bài; v1 = khoá chung cũ, chỉ đọc để chuyển sang
+// chương trình, tên dự án, sa bàn tự vẽ lưu trên máy theo từng bài và từng em (window.__em do xuong.js đặt trong trang làm bài của LMS).
+// v1 = khoá chung cũ của cả máy: chỉ đọc khi mở ngoài LMS, vì không biết của em nào.
+const EM=window.__em||'', BAI_LUU=location.pathname.replace(/^.*?\/btvn\//,'/')+EM;
+const KHOA_SB='zero1.saban.tuve.v1'+EM, KHOA_KHOI='zero1.saban.khoi.v2:'+BAI_LUU, KHOA_TEN='zero1.saban.ten.v2:'+BAI_LUU, KHOA_KHOI_CU=EM?'':'zero1.saban.khoi.v1';
 const doc=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } };
 const ghiLS=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
 const sao=o=>JSON.parse(JSON.stringify(o));
@@ -658,14 +661,14 @@ function veGiaoDien(){
   if(nop) nop.onclick=()=>{ luuKhoi(); window.__nopBai().then(t=>{ if(t) bao('📤 Đã gửi bài cho thầy cô ✓',4000); },e=>bao('⛔ Chưa gửi được bài ('+esc(e.message)+')',5000)); };
   UI.sbTabMa.onclick=()=>{ UI.g.classList.remove('xem-sb'); UI.g.classList.remove('mo-rong'); capTab(); };
   UI.sbTabSB.onclick=()=>{ if(innerWidth<=900){ UI.g.classList.add('xem-sb'); } else UI.g.classList.toggle('mo-rong'); capTab(); setTimeout(()=>{ coKhung(); ws&&Blockly.svgResize(ws); },30); };
-  UI.sbTen.value=tenDuAn(); UI.sbTen.onchange=()=>{ ghiLS('zero1.saban.ten',UI.sbTen.value.trim()||T('duAn')); };
+  UI.sbTen.value=tenDuAn(); UI.sbTen.onchange=()=>{ ghiLS(KHOA_TEN,UI.sbTen.value.trim()||T('duAn')); };
   UI.sbXoaIn.onclick=()=>inRa(null); UI.sbChep.onclick=()=>{ try{ navigator.clipboard.writeText(UI.sbIn.innerText); bao('✓'); }catch(e){} };
   UI.sbDay.onclick=hienLoi;
   capTab(); capNutMon(); if(window.ResizeObserver) new ResizeObserver(()=>coKhung()).observe(UI.sbWrap);
 }
 function capTab(){ const sb=UI.g.classList.contains('xem-sb')||(innerWidth>900&&!UI.g.classList.contains('mo-rong')); UI.sbTabMa.classList.toggle('on',!UI.g.classList.contains('xem-sb')); UI.sbTabSB.classList.toggle('on',sb&&innerWidth<=900||UI.g.classList.contains('mo-rong')); }
 function capNutMon(){ const thu=UI.sbMon.classList.contains('thu'); UI.sbMonBtn.classList.toggle('on',!thu); UI.sbMonT.textContent=thu?'▴':'▾'; setTimeout(coKhung,20); }
-const tenDuAn=()=>{ const t=doc('zero1.saban.ten'); return typeof t==='string'&&t?t:T('duAn'); };
+const tenDuAn=()=>{ const t=doc(KHOA_TEN); return typeof t==='string'&&t?t:T('duAn'); };
 function menu(nut,ds){ dongMenu(); const r=nut.getBoundingClientRect(), g=UI.g.getBoundingClientRect(); const m=document.createElement('div'); m.className='vx-dd';
   m.style.left=(r.left-g.left)+'px'; m.style.top=(r.bottom-g.top)+'px';
   ds.forEach(([t,f,on])=>{ const b=document.createElement('button'); b.textContent=t; if(on) b.className='on'; b.onclick=()=>{ dongMenu(); f(); }; m.appendChild(b); });
@@ -697,7 +700,7 @@ function moiDuAn(){ if(!ws) return; ws.clear(); khoiMau(); bao(T('moi')+' ✓');
 function luuTep(){ const du={zero1SaBan:1,ten:UI.sbTen.value,khoi:Blockly.serialization.workspaces.save(ws)};
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(du)],{type:'application/json'})); a.download=(UI.sbTen.value||'du-an').replace(/[\\/:*?"<>|]+/g,'-')+'.sabanz1.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); bao(T('luuOK')); }
 function moTep(){ const i=document.createElement('input'); i.type='file'; i.accept='.json,application/json';
-  i.onchange=async()=>{ const f=i.files[0]; if(!f) return; try{ const du=JSON.parse(await f.text()); if(!du||!du.khoi) throw 0; ws.clear(); Blockly.serialization.workspaces.load(chuanTB(du.khoi),ws); if(du.ten){ UI.sbTen.value=du.ten; ghiLS('zero1.saban.ten',du.ten); } luuKhoi(); bao(T('moOK')); }catch(e){ bao('⛔ '+T('moLoi')); } };
+  i.onchange=async()=>{ const f=i.files[0]; if(!f) return; try{ const du=JSON.parse(await f.text()); if(!du||!du.khoi) throw 0; ws.clear(); Blockly.serialization.workspaces.load(chuanTB(du.khoi),ws); if(du.ten){ UI.sbTen.value=du.ten; ghiLS(KHOA_TEN,du.ten); } luuKhoi(); bao(T('moOK')); }catch(e){ bao('⛔ '+T('moLoi')); } };
   i.click(); }
 
 // --- bảng Thiết bị / Trợ giúp (trượt ra như VEXcode) ---
@@ -1651,7 +1654,7 @@ function chuanTB(khoi){ const K=JSON.parse(JSON.stringify(khoi)); Object.values(
 // chương trình đã lưu của bài (giáo viên xem bài nộp: chương trình của học sinh) → nạp vào khung khối lệnh khi robot đã sẵn sàng
 function napDaLuu(){ if(!ws||!ws._cho||!(ST&&ST.K)) return; const cu=ws._cho; ws._cho=null;
   try{ Blockly.serialization.workspaces.load(chuanTB(cu),ws); }catch(e){ ws.clear(); ws._canMau=true; } }
-const khoiDangCo=()=>ws?(ws._cho||Blockly.serialization.workspaces.save(ws)):doc(KHOA_KHOI)||doc(KHOA_KHOI_CU);
+const khoiDangCo=()=>ws?(ws._cho||Blockly.serialization.workspaces.save(ws)):doc(KHOA_KHOI)||window.__khoiNop||doc(KHOA_KHOI_CU);
 function dsTB(k){ const ds=!ST?[]:k==='motor'?ST.motor.filter(m=>!m.xe).map(m=>m.ten):k==='den'?ST.den.map(d=>d.ten):k==='nc'?ST.namcham.map(n=>n.ten):[]; const la=[...tenLa[k]].filter(t=>!ds.includes(t)&&t!=='_').map(t=>[t,t]); if(ds.length&&tenLa[k].has('_')) la.push(['—','_']); return ds.length||la.length?ds.map(t=>[t,t]).concat(la):[['—','_']]; }
 const TIN_MAC=()=>NN==='vi'?'sự_kiện_của_tôi':'my_event';
 function dsTin(){ const ds=ws?ws.getVariablesOfType('broadcast_msg').map(v=>v.name):[]; if(!ds.length) ds.push(TIN_MAC()); return ds.map(t=>[t,t]).concat([[T('suKienMoi'),'__moi__']]); }
@@ -1820,7 +1823,7 @@ function taoKhoi(){
     const ts=so?(hoi('Tên của số truyền vào (vd: goc)','Input name')||'so'):null; const y=Math.max(30,...ws.getTopBlocks(false).map(b=>b.getRelativeToSurfaceXY().y+b.getHeightWidth().height+30));
     B.serialization.blocks.append({type:so?'go_myblock_define_n':'go_myblock_define',x:30,y,fields:so?{TEN:t,TS:ts}:{TEN:t}},ws); capToolbox(); };
   ws.registerButtonCallback('vxTaoKhoi',()=>taoDN(false)); ws.registerButtonCallback('vxTaoKhoiSo',()=>taoDN(true));
-  const cu=window.__xemBai?window.__khoiXem:doc(KHOA_KHOI)||doc(KHOA_KHOI_CU);   // giáo viên xem bài nộp (xuong.js ?xem): chương trình của học sinh
+  const cu=window.__xemBai?window.__khoiXem:doc(KHOA_KHOI)||window.__khoiNop||doc(KHOA_KHOI_CU);   // giáo viên xem bài nộp (xuong.js ?xem): chương trình của học sinh
   if(cu&&cu.blocks&&JSON.stringify(cu).includes('go_events_when')){ ws._cho=cu; napDaLuu(); } else ws._canMau=true;
   if(ws._canMau&&ST&&ST.K){ ws._canMau=false; khoiMau(); }
   ws.addChangeListener(e=>{ if(e.isUiEvent){ return; } clearTimeout(ws._hen); ws._hen=setTimeout(()=>{ luuKhoi(); capLoi(); },500); if((e.type===B.Events.BLOCK_DELETE&&JSON.stringify(e.oldJson||'').includes('go_myblock_define'))||e.type===B.Events.FINISHED_LOADING||e.type===B.Events.VAR_CREATE||e.type===B.Events.VAR_DELETE||e.type===B.Events.VAR_RENAME) setTimeout(capToolbox,0); });

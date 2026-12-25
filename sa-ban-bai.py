@@ -7,7 +7,7 @@ import json, os, glob, sys
 GOC = os.path.dirname(os.path.abspath(__file__)); BT = os.path.join(GOC, 'model.zero1.id.vn', 'btvn')
 BAI = {}
 
-# ---------- viết gọn ----------
+# ---------- viết gọn (đèn tắt ghi là 'none') ----------
 def om(c, r, m): return dict(c=c, r=r, m=m)
 def vat(loai, c, r, m='red', **k): return dict(loai=loai, c=c, r=r, m=m, **k)      # kien 50 mm · khoi 30 mm · dia (đĩa sắt)
 def T(t, d, k=None): return dict(t=t, d=d, k=k)
@@ -53,7 +53,7 @@ bai('rob11-bai06', 'Giao hàng theo đường chữ U', (4, 3, 300), (1, 1, 90),
 bai('rob11-bai07', 'Xe chạy theo tín hiệu', (4, 1, 300), (1, 1, 90),
     'Đèn LED Bumper ĐỎ khi xe chờ. Nhấn LED Bumper: đèn XANH LÁ, xe tiến 2 ô tới ô vàng rồi đèn ĐỎ. Nhấn lần nữa: đèn XANH LÁ, xe lùi về START, tắt đèn. (Trên sa bàn: bấm chuột vào nút LED Bumper của robot.)',
     ['set bumper color', 'wait until', 'bumper pressed?', 'not', 'drive … for'],
-    [T('Tới ô vàng (3,1) rồi về START', 4, QUA((1, 1), (3, 1), (1, 1))), T('Đèn đỏ → xanh → đỏ → xanh', 3, DEN('red', 'green', 'red', 'green')), T('Dùng wait until với bumper pressed?', 3, VA(WAITU, BUMP))],
+    [T('Tới ô vàng (3,1) rồi về START', 4, QUA((1, 1), (3, 1), (1, 1))), T('Đèn đỏ → xanh → đỏ → xanh → tắt', 3, DEN('red', 'green', 'red', 'green', 'none')), T('Dùng wait until với bumper pressed?', 3, VA(WAITU, BUMP))],
     [['den', 'red'], ['choBam'], ['choNha'], ['den', 'green'], ['chay', 600], ['den', 'red'], ['choBam'], ['choNha'], ['den', 'green'], ['chay', -600], ['den', 'off']],
     omau=[om(3, 1, 'yellow')])
 
@@ -96,7 +96,7 @@ bai('rob12-bai03', 'Trao đổi tín hiệu', (5, 3, 300), (1, 2, 90),
 bai('rob12-bai05', 'Tìm – hút – chở – thả', (4, 3, 300), (1, 1, 90),
     'Xe chạy tới khi Mắt thấy đĩa ĐỎ thì dừng, bật nam châm (boost), đợi 1 giây. Rẽ phải 90°, tiến 2 ô rồi thả đĩa (drop) trong ô XANH LÁ, lùi 100 mm.',
     ['drive', 'wait until', 'eye detects red?', 'stop driving', 'energize boost / drop', 'turn … for'],
-    [T('Đĩa nằm trong ô xanh lá (3,3) và đã thả', 5, VAT(0, 3, 3)), T('Dừng xe nhờ Mắt', 2, CO(S + 'eye_detect', S + 'eye_found_object', D + 'drive_until')), T('Dùng nam châm boost rồi drop', 3, NCH)],
+    [T('Đĩa nằm trong ô xanh lá (3,3) và đã thả', 4, VAT(0, 3, 3)), T('Thả xong thì lùi 100 mm', 1, dict(k='gan', x=2.37, y=2.17, r=.25)), T('Dừng xe nhờ Mắt', 2, CO(S + 'eye_detect', S + 'eye_found_object', D + 'drive_until')), T('Dùng nam châm boost rồi drop', 3, NCH)],
     [['tocXe', 30], ['xeChay'], ['choMat', 'red'], ['xeDung'], ['nc', 'boost'], ['cho', 1], ['re', 'right', 90], ['chay', 600], ['nc', 'drop'], ['chay', -100]],
     omau=[om(3, 3, 'green')], vat=[vat('dia', 3, 1, 'red')])
 
@@ -122,11 +122,11 @@ bai('rob12-bai08', 'Khoá mục tiêu màu đỏ', (6, 3, 300), (1, 1, 90),
     omau=[om(2, 1, 'blue'), om(3, 1, 'green'), om(4, 3, 'yellow')], vat=[vat('dia', 5, 1, 'red')])
 
 bai('rob12-bai10', 'Cỗ máy phân loại có trí nhớ', (7, 3, 300), (1, 2, 90),
-    'Lặp 2 lần: chạy tới khi Mắt thấy đĩa ĐỎ hoặc XANH LÁ thì dừng, hút, đặt biến dangCam = true (đúng). Đĩa đỏ thì quay về hướng 180°, đĩa xanh thì hướng 0°. Tiến 300 mm, thả nếu dangCam đúng, đặt dangCam = false (sai), lùi 300 mm, quay về hướng 90°.',
+    'Lặp 2 lần: chạy tới khi Mắt thấy đĩa ĐỎ hoặc XANH LÁ thì dừng. Đặt biến laDo = "Mắt thấy đỏ?" TRƯỚC khi hút (hút lên rồi thì Mắt không còn thấy đĩa), sau đó hút và đặt biến dangCam = true (đúng). Nếu laDo đúng thì quay về hướng 180°, không thì hướng 0°. Tiến 300 mm, thả nếu dangCam đúng, đặt dangCam = false (sai), lùi 300 mm, quay về hướng 90°.',
     ['repeat', 'eye detects … ?', 'or', 'energize boost / drop', 'set biến Boolean', 'if … then … else', 'turn to heading'],
     [T('Đĩa đỏ nằm ở hàng 3', 3, dict(k='vat', i=0, cs=[[3, 3], [4, 3]], tha=1)), T('Đĩa xanh lá nằm ở hàng 1', 3, dict(k='vat', i=1, cs=[[5, 1], [6, 1]], tha=1)), T('Dùng biến Boolean để nhớ trạng thái', 2, VA(CO('go_variables_set_boolean'), CO('go_variables_boolean'))), T('Dùng if với eye detects và khối lặp', 2, VA(MAU, LAP))],
-    [['datHuong', 90], ['tocXe', 30], ['lap', 2, [['xeChay'], ['choDK', ['hoac', ['mat', 'red'], ['mat', 'green']]], ['xeDung'], ['nc', 'boost'], ['cho', .5], ['datDung', 'dangCam', 'true'],
-        ['neu', ['mat', 'red'], [['huong', 180]], [['huong', 0]]], ['chay', 300], ['neu', ['dung', 'dangCam'], [['nc', 'drop'], ['datDung', 'dangCam', 'false']]], ['chay', -300], ['huong', 90]]]],
+    [['datHuong', 90], ['tocXe', 30], ['lap', 2, [['xeChay'], ['choDK', ['hoac', ['mat', 'red'], ['mat', 'green']]], ['xeDung'], ['datDung', 'laDo', ['mat', 'red']], ['nc', 'boost'], ['cho', .5], ['datDung', 'dangCam', 'true'],
+        ['neu', ['dung', 'laDo'], [['huong', 180]], [['huong', 0]]], ['chay', 300], ['neu', ['dung', 'dangCam'], [['nc', 'drop'], ['datDung', 'dangCam', 'false']]], ['chay', -300], ['huong', 90]]]],
     omau=[om(4, 3, 'red'), om(3, 3, 'red'), om(5, 1, 'green'), om(6, 1, 'green')], vat=[vat('dia', 3, 2, 'red', dx=60), vat('dia', 5, 2, 'green', dx=60)])
 
 # =============================== NĂM 1 · LEVEL 3 ===============================
@@ -298,13 +298,13 @@ bai('rob22-bai10', 'Nhận hàng – vận chuyển – giao', (4, 3, 400), (1, 
 bai('rob23-bai01', 'Đón khách từng cabin', (3, 3, 300), (2, 2, 0),
     'Motor1 tốc độ 30%, giữ chặt (hold). Motor1 quay 270° thì vòng quay đi được 1/4 vòng. Lặp 4 lần: đèn XANH LÁ, chờ nhấn rồi thả LED Bumper, đèn ĐỎ, quay 270° đưa cabin kế tiếp xuống. Xong thì tắt đèn.',
     ['repeat', 'wait until', 'pressed?', 'not', 'set LEDBumper color', 'spin … for', 'set stopping hold'],
-    [T('Motor1 dừng ở 270° → 540° → 810° → 1080°', 5, MT('Motor1', 270, 540, 810, 1080)), T('Đèn xanh khi đón, đỏ khi quay', 2, DEN('green', 'red', 'green', 'red', 'green', 'red', 'green', 'red')), T('Dùng khối repeat', 2, CO(C + 'repeat')), T('Chờ LED Bumper', 1, BUMP)],
+    [T('Motor1 dừng ở 270° → 540° → 810° → 1080°', 5, MT('Motor1', 270, 540, 810, 1080)), T('Đèn xanh khi đón, đỏ khi quay, xong thì tắt', 2, DEN('green', 'red', 'green', 'red', 'green', 'red', 'green', 'red', 'none')), T('Dùng khối repeat', 2, CO(C + 'repeat')), T('Chờ LED Bumper', 1, BUMP)],
     [['tocM', 'Motor1', 30], ['kieuDung', 'Motor1', 'hold'], ['lap', 4, [['den', 'green'], ['choBam'], ['choNha'], ['den', 'red'], ['quay', 'Motor1', 270]]], ['den', 'off']], cong=dict(m0=1))
 
 bai('rob23-bai02', 'Gác cổng bằng biến Boolean', (3, 3, 300), (2, 2, 0),
     'Hai người đưa thẻ trước Mắt: thẻ xanh lá rồi thẻ đỏ (mỗi thẻ 9 giây). Lặp 2 lần: chờ thấy thẻ, đợi 0,5 giây, đặt biến choPhepVao = "Mắt thấy xanh lá?". Nếu choPhepVao: đèn XANH LÁ, cổng Motor1 mở 45°, chờ 2 giây, đóng 0°. Nếu không: đèn ĐỎ, chốt Motor3 khoá 180°, chờ 1 giây, mở khoá 0°. Tắt đèn, chờ rút thẻ.',
     ['set biến Boolean', 'if … then … else', 'eye detects green?', 'spin to position', 'repeat', 'not'],
-    [T('Thẻ xanh: cổng Motor1 mở 45° rồi đóng', 2, MT('Motor1', 45, 0)), T('Thẻ đỏ: chốt Motor3 khoá 180° rồi mở', 2, MT('Motor3', 180, 0)), T('Đèn xanh rồi đỏ', 1, DEN('green', 'red')), T('Có đặt và dùng biến Boolean', 3, VA(CO('go_variables_set_boolean'), CO('go_variables_boolean'))), T('Dùng if … then … else', 2, IFE)],
+    [T('Thẻ xanh: cổng Motor1 mở 45° rồi đóng', 2, MT('Motor1', 45, 0)), T('Thẻ đỏ: chốt Motor3 khoá 180° rồi mở', 2, MT('Motor3', 180, 0)), T('Đèn xanh → tắt → đỏ → tắt', 1, DEN('green', 'none', 'red', 'none')), T('Có đặt và dùng biến Boolean', 3, VA(CO('go_variables_set_boolean'), CO('go_variables_boolean'))), T('Dùng if … then … else', 2, IFE)],
     [['tocM', 'Motor1', 30], ['tocM', 'Motor3', 50], ['lap', 2, [['choDK', 'thay'], ['cho', .5], ['datDung', 'choPhepVao', ['mat', 'green']], ['neu', ['dung', 'choPhepVao'], [['den', 'green'], ['vitri', 'Motor1', 45], ['cho', 2], ['vitri', 'Motor1', 0]], [['den', 'red'], ['vitri', 'Motor3', 180], ['cho', 1], ['vitri', 'Motor3', 0]]], ['den', 'off'], ['choDK', ['khong', 'thay']]]]],
     vat=[vat('khoi', 2, 2, 'green', eye=1, mau=['green', 'red'], nhip=9)], cong=dict(m0=1, m1=3))
 
@@ -332,7 +332,7 @@ bai('rob23-bai06', 'Máy phá đá tự động', (3, 3, 300), (2, 2, 0),
 bai('rob23-bai07', 'Dọn biển và phân loại', (6, 3, 300), (1, 2, 90),
     'Tạo khối giaoHang (huong): kéo buồm Motor3 tới 180°, quay về hướng huong, tiến 300 mm, lùi 300 mm, quay về hướng 0°, hạ buồm Motor3 về 0°. Chương trình chính: chạy tới khi thấy vật thì dừng; nếu ĐỎ: đèn ĐỎ, giaoHang 270; không thì đèn XANH LÁ, giaoHang 90. Cuối cùng nếu Mắt KHÔNG thấy vật cản nữa thì tắt đèn.',
     ['define My Block có tham số', 'gọi My Block', 'turn to heading', 'wait until', 'eye found an object?', 'if … then … else', 'not'],
-    [T('Đưa hàng tới khu xanh lá (3,3) rồi quay lại', 4, QUA((3, 2), (3, 3), (3, 2))), T('Buồm Motor3 kéo 180° rồi hạ về 0°', 2, MT('Motor3', 180, 0)), T('Khối giaoHang có tham số hướng', 3, VA(CO('go_myblock_define_n'), CO('go_myblock_param'), CO('go_myblock_call_n'))), T('Có dùng khối not', 1, CO('go_operator_not'))],
+    [T('Đưa hàng tới khu xanh lá (3,3) rồi quay lại', 3, QUA((3, 2), (3, 3), (3, 2))), T('Buồm Motor3 kéo 180° rồi hạ về 0°', 2, MT('Motor3', 180, 0)), T('Khối giaoHang có tham số hướng', 3, VA(CO('go_myblock_define_n'), CO('go_myblock_param'), CO('go_myblock_call_n'))), T('Có dùng khối not', 1, CO('go_operator_not')), T('Hàng xanh lá thì đèn xanh lá', 1, DEN('green'))],
     dict(chinh=[['denMat', 'on'], ['tocXe', 40], ['xeChay'], ['choDK', 'thay'], ['xeDung'], ['neu', ['mat', 'red'], [['den', 'red'], ['goi', 'giaoHang', 270]], [['den', 'green'], ['goi', 'giaoHang', 90]]], ['neu', ['khong', 'thay'], [['den', 'off']]]],
          khoi=dict(giaoHang=dict(ts='huong', lam=[['vitri', 'Motor3', 180], ['huong', ['ts', 'huong']], ['chay', 300], ['chay', -300], ['huong', 0], ['vitri', 'Motor3', 0]]))),
     omau=[om(3, 3, 'green'), om(3, 1, 'red')], vat=[vat('kien', 4, 2, 'green', dx=-60)])
@@ -340,7 +340,7 @@ bai('rob23-bai07', 'Dọn biển và phân loại', (6, 3, 300), (1, 2, 90),
 bai('rob23-bai08', 'Trạm giao hàng hai làng', (5, 5, 300), (3, 3, 0),
     'Tạo khối diGiao (huong): tắt đèn, quay về hướng huong, tiến 300 mm, chờ 1 giây, lùi 300 mm, quay về hướng 0°. Phiếu giao hàng đặt trước Mắt. Chương trình chính: đèn XANH LÁ, chờ nhấn rồi thả LED Bumper; nếu Mắt thấy phiếu thì hỏi tiếp: ĐỎ → diGiao 270, XANH LÁ → diGiao 90, khác → đèn ĐỎ; nếu không có phiếu → đèn ĐỎ.',
     ['if lồng nhau', 'eye found an object?', 'eye detects …?', 'define My Block có tham số', 'turn to heading', 'pressed?'],
-    [T('Tới làng xanh lá (4,3) rồi quay về trạm', 4, QUA((3, 3), (4, 3), (3, 3))), T('Hỏi có phiếu chưa rồi mới hỏi màu (if lồng nhau)', 2, VA(CO(S + 'eye_found_object'), MAU, dict(k='soKhoi', ds=[C + 'if_then', C + 'if_then_else', C + 'if_elseif_else'], min=2))), T('Khối diGiao có tham số hướng', 3, VA(CO('go_myblock_define_n'), CO('go_myblock_param'), CO('go_myblock_call_n'))), T('Xuất phát bằng LED Bumper', 1, BUMP)],
+    [T('Tới làng xanh lá (4,3) rồi quay về trạm', 3, QUA((3, 3), (4, 3), (3, 3))), T('Hỏi có phiếu chưa rồi mới hỏi màu (if lồng nhau)', 2, VA(CO(S + 'eye_found_object'), MAU, dict(k='soKhoi', ds=[C + 'if_then', C + 'if_then_else', C + 'if_elseif_else'], min=2))), T('Khối diGiao có tham số hướng', 3, VA(CO('go_myblock_define_n'), CO('go_myblock_param'), CO('go_myblock_call_n'))), T('Xuất phát bằng LED Bumper', 1, BUMP), T('Đèn xanh lá khi chờ, tắt khi đi giao', 1, DEN('green', 'none'))],
     dict(chinh=[['tocXe', 50], ['den', 'green'], ['choBam'], ['choNha'], ['neu', 'thay', [['neu3', ['mat', 'red'], [['goi', 'diGiao', 270]], ['mat', 'green'], [['goi', 'diGiao', 90]], [['den', 'red']]]], [['den', 'red']]]],
          khoi=dict(diGiao=dict(ts='huong', lam=[['den', 'off'], ['huong', ['ts', 'huong']], ['chay', 300], ['cho', 1], ['chay', -300], ['huong', 0]]))),
     omau=[om(4, 3, 'green'), om(2, 3, 'red')], vat=[vat('kien', 3, 3, 'green', eye=1)], cong=dict(banhRang=1, daoDau=1))
