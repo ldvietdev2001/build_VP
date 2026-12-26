@@ -458,12 +458,12 @@ test('hai em tên chỉ khác dấu ("Lê Ân" / "Lê An"): hỏi lại, không 
   const staff = await as('staff@t.vn'), phone = '0987444441', add = body => go(`/lop/${ids.cls}/hoc-sinh/them`, { cookie: staff, method: 'POST', body: form({ phone, ...body }) });
   const n = () => db.prepare('SELECT COUNT(*) AS n FROM guardians g JOIN accounts a ON a.id=g.parent_id WHERE a.email=?').bind(phone).first().n;
   await add({ name: 'Vũ Ân' });
-  assert.match((await add({ name: ' vũ  ân ' })).headers.get('location'), /da-co/);
+  assert.match((await add({ name: ' vũ  ân ' })).headers.get('location'), /da-co|vua-them/);
   const ask = await add({ name: 'Vũ An' }), text = await ask.text(), [an] = kidIds('Vũ Ân');
   assert.match(text, /tên gần giống/);
   assert.match(text, new RegExp(`name="trung" value="${an}"`));
   assert.equal(n(), 1);
-  assert.match((await add({ name: 'Vũ An', trung: an })).headers.get('location'), /da-co/);   // cùng một em
+  assert.match((await add({ name: 'Vũ An', trung: an })).headers.get('location'), /da-co|vua-them/);   // cùng một em
   assert.equal(n(), 1);
   assert.match((await add({ name: 'Vũ An', trung: 'moi' })).headers.get('location'), /da-them/);
   assert.equal(n(), 2);
@@ -504,4 +504,159 @@ test('làm tiếp bài trên máy khác: trang làm bài đưa file dự án đ�
   assert.match(page, new RegExp(`data-du-an="${r.duAn.url}" data-du-an-ma="${r.duAn.id}"`));
   assert.equal(await (await go(r.duAn.url, { cookie: ph })).text(), project);
   assert.equal((await go(r.duAn.url, { cookie: await as('0912000001') })).status, 404);
+});
+
+test('CSDL cũ (enrollments chưa có left_at) được thêm cột rời lớp, ghi danh cũ giữ nguyên', async t => {
+  const dir2 = await mkdtemp(join(tmpdir(), 'zero1-model-roi-lop-'));
+  t.after(() => rm(dir2, { recursive: true, force: true }));
+  const file = join(dir2, 'old.sqlite');
+  openAccounts(file).close();
+  const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
+  const old = new DatabaseSync(file);
+  old.exec(`PRAGMA foreign_keys=OFF; DROP TABLE enrollments;
+    CREATE TABLE enrollments (class_id TEXT NOT NULL, student_id TEXT NOT NULL, joined_at INTEGER NOT NULL, PRIMARY KEY (class_id, student_id));
+    INSERT INTO enrollments VALUES ('c1','s1',1);`);
+  old.close();
+  const db2 = openAccounts(file);
+  try { assert.deepEqual({ ...db2.prepare('SELECT class_id, left_at FROM enrollments').first() }, { class_id: 'c1', left_at: null }); }
+  finally { db2.close(); }
+  openAccounts(file).close();
+});
+
+// thêm một em mới (phụ huynh mới) vào lớp qua tab Học sinh → { sid, ph: cookie phụ huynh }
+async function newKid(classId, name, phone) {
+  const r = await go(`/lop/${classId}/hoc-sinh/them`, { cookie: await as('staff@t.vn'), method: 'POST', body: form({ name, phone }) });
+  assert.equal(r.status, 200, 'thêm ' + name);
+  const password = /class="pw">([a-z2-9]{10})</.exec(await r.text())[1];
+  const sid = db.prepare('SELECT s.id FROM students s JOIN guardians g ON g.student_id=s.id JOIN accounts u ON u.id=g.parent_id WHERE u.email=?').bind(phone).first().id;
+  return { sid, ph: await as(phone, password) };
+}
+// lớp ROB 1.2 học mỗi ngày từ 6 ngày trước (buổi 1–5 đã mở bài)
+function pastClass(name) {
+  const id = crypto.randomUUID(), t = Math.floor(Date.now() / 1000), meet = {};
+  db.prepare('INSERT INTO classes(id,name,course,teacher_id,staff_id,created_at) VALUES(?,?,?,?,?,?)').bind(id, name, 'rob12', ids.lan, ids.staff, t).run();
+  for (const [i, [s, e]] of buildSchedule(dateInput(t - 6 * 86400), '08:00', 60, 14, new Set([0, 1, 2, 3, 4, 5, 6])).entries()) {
+    meet[i + 1] = crypto.randomUUID();
+    db.prepare('INSERT INTO meetings(id,class_id,no,starts_at,ends_at) VALUES(?,?,?,?,?)').bind(meet[i + 1], id, i + 1, s, e).run();
+  }
+  return { id, meet };
+}
+
+test('chuyển lớp giữa khoá: bài cũ, điểm, nhận xét còn xem được (phụ huynh: Lớp đã học; giáo viên lớp cũ: đã chuyển lớp); lớp cũ không làm tiếp được', async () => {
+  const staff = await as('staff@t.vn'), lan = await as('lan@t.vn');
+  const { sid, ph } = await newKid(ids.cls, 'Đỗ Chuyển', '0912000033');
+  assert.equal((await go(`/api/nop/${ids.meet[2]}/${sid}`, { cookie: ph, method: 'POST', body: submission(quiz) })).status, 200);
+  assert.equal((await go(`/lop/${ids.cls}/buoi/2/hs/${sid}`, { cookie: lan, method: 'POST', body: form({ score: '8', comment: 'Em lắp nhanh, cần soát dây' }) })).status, 303);
+  // xoá khỏi lớp cũ (đã có bài) → chỉ đánh dấu rời lớp
+  assert.equal((await go(`/lop/${ids.cls}/hoc-sinh/${sid}/xoa`, { cookie: staff, method: 'POST', body: form({}) })).status, 303);
+  assert.ok(db.prepare('SELECT left_at FROM enrollments WHERE class_id=? AND student_id=?').bind(ids.cls, sid).first().left_at > 0);
+  const B = pastClass('Lớp mới chuyển tới');
+  assert.equal((await go(`/lop/${B.id}/hoc-sinh/them`, { cookie: staff, method: 'POST', body: form({ name: 'Đỗ Chuyển', phone: '0912000033' }) })).headers.get('location'), `/lop/${B.id}/hoc-sinh?bao=da-them`);
+  const page = await (await go(`/con/${sid}`, { cookie: ph })).text();
+  assert.match(page, /Lớp đã học/);
+  assert.match(page, /Lớp thử <span class="chip lock">Đã chuyển lớp/);
+  assert.match(page, /<b>8<\/b>\/10/);
+  assert.match(page, /Em lắp nhanh, cần soát dây/);
+  assert.doesNotMatch(page, new RegExp(`/lam/${ids.meet[2]}/`));          // lớp cũ: chỉ xem lại
+  assert.match(page, new RegExp(`/lam/${B.meet[1]}/${sid}`));             // lớp mới mở đúng lịch
+  assert.equal((await go(`/lam/${ids.meet[2]}/${sid}`, { cookie: ph })).status, 404);
+  assert.equal((await go(`/api/nop/${ids.meet[2]}/${sid}`, { cookie: ph, method: 'POST', body: submission(quiz) })).status, 404);
+  // giáo viên lớp cũ: buổi có bài → vẫn thấy, chấm / xem được; buổi không có bài → không hiện em; tab Học sinh: mục Đã rời lớp
+  assert.match(await (await go(`/lop/${ids.cls}/buoi/2`, { cookie: lan })).text(), /Đỗ Chuyển <span class="chip lock">đã chuyển lớp/);
+  assert.doesNotMatch(await (await go(`/lop/${ids.cls}/buoi/3`, { cookie: lan })).text(), /Đỗ Chuyển/);
+  assert.equal((await go(`/lop/${ids.cls}/buoi/2/hs/${sid}`, { cookie: lan })).status, 200);
+  const tab = await (await go(`/lop/${ids.cls}/hoc-sinh`, { cookie: staff })).text();
+  assert.match(tab, /Đã rời lớp<\/b> <span class="mute">1 em/);
+  assert.doesNotMatch(tab, /Xoá Đỗ Chuyển khỏi lớp/);
+  // thêm lại vào lớp cũ: học tiếp, bài cũ còn nguyên
+  await go(`/lop/${ids.cls}/hoc-sinh/them`, { cookie: staff, method: 'POST', body: form({ name: 'Đỗ Chuyển', phone: '0912000033' }) });
+  assert.equal(db.prepare('SELECT left_at FROM enrollments WHERE class_id=? AND student_id=?').bind(ids.cls, sid).first().left_at, null);
+  assert.equal(db.prepare('SELECT score FROM submissions WHERE meeting_id=? AND student_id=?').bind(ids.meet[2], sid).first().score, 8);
+  // em chưa nộp bài nào (thêm nhầm): xoá khỏi lớp là xoá hẳn ghi danh
+  await go(`/lop/${B.id}/hoc-sinh/${sid}/xoa`, { cookie: staff, method: 'POST', body: form({}) });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM enrollments WHERE class_id=? AND student_id=?').bind(B.id, sid).first().n, 0);
+});
+
+test('lớp kết thúc: phụ huynh vẫn xem điểm và nhận xét cũ ở mục Lớp đã học, không làm tiếp được', async () => {
+  const C = pastClass('Lớp sắp kết thúc');
+  const { sid, ph } = await newKid(C.id, 'Vũ Kết', '0912000034');
+  assert.equal((await go(`/api/nop/${C.meet[1]}/${sid}`, { cookie: ph, method: 'POST', body: submission(quiz) })).status, 200);
+  assert.equal((await go(`/lop/${C.id}/buoi/1/hs/${sid}`, { cookie: await as('lan@t.vn'), method: 'POST', body: form({ score: '7,5', comment: 'Cố gắng thêm phần lập trình' }) })).status, 303);
+  db.prepare('UPDATE classes SET closed=1 WHERE id=?').bind(C.id).run();
+  const page = await (await go(`/con/${sid}`, { cookie: ph })).text();
+  assert.match(page, /Lớp sắp kết thúc <span class="chip lock">Đã kết thúc/);
+  assert.match(page, /<b>7,5<\/b>\/10/);
+  assert.match(page, /Cố gắng thêm phần lập trình/);
+  assert.doesNotMatch(page, /\/lam\//);
+  assert.equal((await go(`/lam/${C.meet[1]}/${sid}`, { cookie: ph })).status, 404);
+});
+
+test('xoá hẳn dữ liệu một em: chỉ admin, phải gõ lại tên; xoá hồ sơ mọi lớp, bài nộp, luyện thêm, file R2, tài khoản phụ huynh không còn con; có nhật ký không tên', async () => {
+  const admin = await as('admin@t.vn'), staff = await as('staff@t.vn');
+  const { sid, ph } = await newKid(ids.cls, 'Phạm Xoá', '0912000044');
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const code = { type: 'zero1-btvn-nop', activity: 'lap-trinh', summary: 'Lập trình: robot của em' };
+  const url = `/api/nop/${ids.meet[1]}/${sid}`;
+  for (const body of [submission(quiz), submission(lap), submission(code, [['robot.png', png]])]) assert.equal((await go(url, { cookie: ph, method: 'POST', body })).status, 200);
+  const key = JSON.parse(db.prepare('SELECT files FROM submissions WHERE student_id=?').bind(sid).first().files)[0].key;
+  assert.ok(await openFiles(join(dir, 'tep')).get(key));
+  const purge = `/lop/${ids.cls}/hoc-sinh/${sid}/xoa-han`;
+  assert.equal((await go(purge, { cookie: staff, method: 'POST', body: form({ 'xac-nhan': 'Phạm Xoá' }) })).status, 403);
+  assert.doesNotMatch(await (await go(`/lop/${ids.cls}/hoc-sinh/${sid}/sua`, { cookie: staff })).text(), /Xoá hẳn dữ liệu/);
+  assert.match(await (await go(`/lop/${ids.cls}/hoc-sinh/${sid}/sua`, { cookie: admin })).text(), /Xoá hẳn dữ liệu/);
+  assert.equal((await go(purge, { cookie: admin, method: 'POST', body: form({ 'xac-nhan': 'Phạm Xo' }) })).headers.get('location'), `/lop/${ids.cls}/hoc-sinh/${sid}/sua?bao=xoa-han-sai-ten`);
+  assert.ok(db.prepare('SELECT 1 AS ok FROM students WHERE id=?').bind(sid).first());
+  assert.equal((await go(purge, { cookie: admin, method: 'POST', body: form({ 'xac-nhan': 'phạm xoá' }) })).headers.get('location'), `/lop/${ids.cls}/hoc-sinh?bao=da-xoa-han`);
+  for (const table of ['students WHERE id=?', 'enrollments WHERE student_id=?', 'submissions WHERE student_id=?', 'practice WHERE student_id=?', 'guardians WHERE student_id=?'])
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ' + table).bind(sid).first().n, 0, table);
+  assert.equal(await openFiles(join(dir, 'tep')).get(key), null);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM accounts WHERE email='0912000044'").first().n, 0);
+  assert.equal((await go('/con', { cookie: ph })).status, 303);   // phiên của phụ huynh đã bị xoá theo tài khoản
+  const log = db.prepare('SELECT deleted_by, detail FROM data_deletions WHERE student_id=?').bind(sid).first();
+  assert.equal(log.deleted_by, ids.admin);
+  assert.deepEqual(JSON.parse(log.detail), { submissions: 1, practice: 0, enrollments: 1, files: 1, parentAccounts: 1 });
+  assert.doesNotMatch(log.detail, /Phạm/);
+});
+
+test('favicon: /favicon.ico công khai (cả trang đăng nhập), cache được', async () => {
+  const r = await go('/favicon.ico');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('cache-control'), /public/);
+  const b = new Uint8Array(await r.arrayBuffer());
+  assert.deepEqual([...b.slice(0, 4)], [0, 0, 1, 0]);   // ICONDIR
+  assert.equal((await go('/btvn/xuong-tu-do/')).status, 303);   // bỏ qua đăng nhập chỉ có ở serve.mjs --render-assets
+});
+
+test('bấm gửi 2 lần / F5: tạo lớp không trùng; thêm, sửa học sinh lần sau báo mật khẩu đã cấp ở lần trước', async () => {
+  const staff = await as('staff@t.vn');
+  const page = await (await go('/lop/them', { cookie: staff })).text();
+  const once = /name="once" value="([a-f0-9-]{36})"/.exec(page)[1];
+  const body = () => { const b = form({ once, name: 'Lớp bấm đúp', course: 'rob11', start: '2027-02-01', time: '17:30', minutes: '90', count: '14' }); b.append('weekdays', '1'); return b; };
+  const [a, b] = await Promise.all([go('/lop/them', { cookie: staff, method: 'POST', body: body() }), go('/lop/them', { cookie: staff, method: 'POST', body: body() })]);
+  const c = await go('/lop/them', { cookie: staff, method: 'POST', body: body() });
+  assert.deepEqual([a.status, b.status, c.status], [303, 303, 303]);
+  assert.equal(new Set([a, b, c].map(r => r.headers.get('location'))).size, 1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM classes WHERE name='Lớp bấm đúp'").first().n, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM meetings WHERE class_id=?').bind(once).first().n, 14);
+  assert.notEqual(/name="once" value="([a-f0-9-]{36})"/.exec(await (await go('/lop/them', { cookie: staff })).text())[1], once);   // mỗi lần mở form một mã mới
+
+  // thêm học sinh: lần gửi thứ hai không còn "đã ở trong lớp" trống trơn
+  const add = () => go(`/lop/${ids.cls}/hoc-sinh/them`, { cookie: staff, method: 'POST', body: form({ name: 'Bé Bấm Đúp', phone: '0986121211' }) });
+  const first = await add(), firstText = await first.text(), password = pwOf(firstText);
+  assert.ok(password);
+  assert.match((await add()).headers.get('location'), /bao=vua-them$/);
+  assert.match(await (await go(`/lop/${ids.cls}/hoc-sinh?bao=vua-them`, { cookie: staff })).text(), /Cấp lại mật khẩu/);
+  assert.ok((await login('0986121211', password)).headers.get('set-cookie'));
+
+  // sửa học sinh đổi số: gửi lại đúng form cũ (có ph / goc-…) → báo đã đổi ở lần trước, không cấp mật khẩu thứ hai
+  const [kid] = kidIds('Bé Bấm Đúp'), p = parentOf('0986121211'), url = `/lop/${ids.cls}/hoc-sinh/${kid}/sua`;
+  const editPage = await (await go(url, { cookie: staff })).text();
+  assert.match(editPage, new RegExp(`name="goc-${p.id}" value="0986121211"`));
+  const save = () => { const f = form({ name: 'Bé Bấm Đúp', ph: p.id, [`goc-${p.id}`]: '0986121211', [`ten-${p.id}`]: 'Mẹ Bé', [`sdt-${p.id}`]: '0986121212' }); return go(url, { cookie: staff, method: 'POST', body: f }); };
+  const done = await save(), newPw = pwOf(await done.text());
+  assert.ok(newPw);
+  const again = await save();
+  assert.equal(again.status, 303);
+  assert.match(again.headers.get('location'), /bao=doi-so-truoc$/);
+  assert.ok((await login('0986121212', newPw)).headers.get('set-cookie'));   // mật khẩu của lần đầu vẫn dùng được
 });

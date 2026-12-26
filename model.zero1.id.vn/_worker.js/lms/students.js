@@ -1,10 +1,10 @@
 // Học sinh của lớp: thêm từng em, nhập từ Excel theo mẫu, tài khoản phụ huynh (đăng nhập bằng số điện thoại), cấp lại mật khẩu.
 import { esc, fail, fold, html, isId, now, readForm, readMultipart, redirect, sameName, str } from './http.js';
 import { alert, backLink, credentialCard, page } from './layout.js';
-import { canManage, classHeader, loadClass } from './classes.js';
+import { canManage, classHeader, isAdmin, loadClass } from './classes.js';
 import { generatePassword, normalizePhone } from './tai-khoan.js';
 import { hashPassword } from '../password.js';
-import { birthDate, showDate } from './time.js';
+import { birthDate, longDay, showDate } from './time.js';
 import { XLSX_TYPE, readCsv, readXlsx, writeXlsx } from './xlsx.js';
 
 /** Sắp tên kiểu Việt: theo tên (chữ cuối) rồi tới họ đệm. */
@@ -97,7 +97,9 @@ export async function enroll(db, classId, row, { pick = '', batch = null } = {})
   } else if (row.birth && !student.birth_date) {
     await db.prepare('UPDATE students SET birth_date=? WHERE id=?').bind(row.birth, student.id).run();
   }
-  const added = await db.prepare('INSERT INTO enrollments(class_id,student_id,joined_at) VALUES(?,?,?) ON CONFLICT DO NOTHING')
+  // em từng rời lớp này (left_at) thì vào lại: xoá dấu rời lớp, bài cũ vẫn nguyên
+  const added = await db.prepare(`INSERT INTO enrollments(class_id,student_id,joined_at) VALUES(?,?,?)
+    ON CONFLICT(class_id,student_id) DO UPDATE SET left_at=NULL WHERE enrollments.left_at IS NOT NULL`)
     .bind(classId, student.id, now()).run();
   batch?.add(student.id);
   return { status: added.meta.changes ? 'them' : 'da-co', student, parent: { ...parent, login: row.phone }, password };
@@ -108,11 +110,13 @@ export async function tab(c, id, extra = {}) {
   const cls = await loadClass(c, id);
   const manage = canManage(c.user);
   const { results: kids } = await c.db.prepare(`SELECT s.id, s.name, s.birth_date, s.note FROM enrollments e JOIN students s ON s.id=e.student_id
-    WHERE e.class_id=?`).bind(cls.id).all();
+    WHERE e.class_id=? AND e.left_at IS NULL`).bind(cls.id).all();
+  const { results: gone } = await c.db.prepare(`SELECT s.id, s.name, e.left_at FROM enrollments e JOIN students s ON s.id=e.student_id
+    WHERE e.class_id=? AND e.left_at IS NOT NULL ORDER BY e.left_at DESC`).bind(cls.id).all();
   const { results: links } = await c.db.prepare(`SELECT g.student_id, u.id, u.name, u.email AS login, u.version, u.status='active' AND u.banned_at IS NULL AS active FROM enrollments e
-    JOIN guardians g ON g.student_id=e.student_id JOIN accounts u ON u.id=g.parent_id WHERE e.class_id=? ORDER BY u.name`).bind(cls.id).all();
+    JOIN guardians g ON g.student_id=e.student_id JOIN accounts u ON u.id=g.parent_id WHERE e.class_id=? AND e.left_at IS NULL ORDER BY u.name`).bind(cls.id).all();
   const { results: counts } = await c.db.prepare(`SELECT p.student_id, COUNT(*) AS n FROM enrollments e JOIN practice p ON p.student_id=e.student_id
-    WHERE e.class_id=? GROUP BY p.student_id`).bind(cls.id).all();
+    WHERE e.class_id=? AND e.left_at IS NULL GROUP BY p.student_id`).bind(cls.id).all();
   const practiced = new Map(counts.map(r => [r.student_id, r.n]));
   kids.sort(byVnName);
   const rows = kids.map((s, i) => {
@@ -151,7 +155,10 @@ ${extra.cred || ''}
 <div class="toolbar"><p class="sub"><b>${kids.length}</b> học sinh</p>
   ${manage ? `<div class="actions"><a class="btn" href="/lop/${cls.id}/nhap">Nhập từ Excel</a><a class="btn ghost" href="/mau-nhap-hoc-sinh.xlsx">Tải file mẫu</a></div>` : ''}</div>
 ${addForm}
-${rows ? `<ol class="list">${rows}</ol>` : `<div class="card empty"><h2>Lớp chưa có học sinh</h2><p class="mute">${manage ? 'Thêm từng em hoặc nhập cả lớp từ file Excel theo mẫu.' : 'Nhân sự phụ trách sẽ thêm học sinh vào lớp.'}</p></div>`}`,
+${rows ? `<ol class="list">${rows}</ol>` : `<div class="card empty"><h2>Lớp chưa có học sinh</h2><p class="mute">${manage ? 'Thêm từng em hoặc nhập cả lớp từ file Excel theo mẫu.' : 'Nhân sự phụ trách sẽ thêm học sinh vào lớp.'}</p></div>`}
+${gone.length ? `<details class="card gone"><summary><b>Đã rời lớp</b> <span class="mute">${gone.length} em · bài đã nộp vẫn xem được ở từng buổi</span></summary>
+  <ul class="plain">${gone.map(s => `<li>${manage ? `<a href="/lop/${cls.id}/hoc-sinh/${s.id}/sua">${esc(s.name)}</a>` : esc(s.name)} <span class="meta">· rời lớp ${longDay(s.left_at)}</span></li>`).join('')}</ul>
+  ${manage ? '<p class="mute small">Thêm lại em vào lớp (cùng số điện thoại phụ huynh) là em học tiếp, bài cũ còn nguyên.</p>' : ''}</details>` : ''}`,
   }));
 }
 
@@ -169,15 +176,61 @@ export async function add(c, id) {
     return tab(c, cls.id, { cred: `<div class="flash ok">Đã thêm <b>${esc(row.name)}</b> và tạo tài khoản cho phụ huynh.</div>` +
       credentialCard({ who: 'phụ huynh', login: r.parent.login, password: r.password, origin: c.url.origin }) });
   }
-  return redirect(`/lop/${cls.id}/hoc-sinh?bao=${r.status === 'them' ? 'da-them' : 'da-co'}`);
+  // lần gửi trùng (bấm 2 lần / F5): em vừa vào lớp trong 30 giây trước → mật khẩu (nếu có) đã hiện ở trang của lần gửi đầu
+  const recent = r.status === 'da-co' && await c.db.prepare('SELECT 1 FROM enrollments WHERE class_id=? AND student_id=? AND left_at IS NULL AND joined_at>=?')
+    .bind(cls.id, r.student.id, now() - 30).first();
+  return redirect(`/lop/${cls.id}/hoc-sinh?bao=${r.status === 'them' ? 'da-them' : recent ? 'vua-them' : 'da-co'}`);
 }
 
 export async function remove(c, id, studentId) {
   const cls = await loadClass(c, id);
   if (!isId(studentId)) fail(404, 'Không tìm thấy học sinh.');
   await readForm(c.request, 1024);
-  await c.db.prepare('DELETE FROM enrollments WHERE class_id=? AND student_id=?').bind(cls.id, studentId).run();
+  // em đã nộp bài ở lớp này (chuyển lớp giữa khoá): giữ ghi danh, đánh dấu rời lớp — phụ huynh và giáo viên lớp cũ vẫn xem được bài, điểm, nhận xét.
+  // Chưa nộp bài nào (thêm nhầm) thì xoá hẳn ghi danh.
+  const t = now();
+  await c.db.batch([
+    c.db.prepare(`UPDATE enrollments SET left_at=? WHERE class_id=? AND student_id=? AND left_at IS NULL AND EXISTS (SELECT 1 FROM submissions sb
+      JOIN meetings m ON m.id=sb.meeting_id WHERE m.class_id=enrollments.class_id AND sb.student_id=enrollments.student_id)`).bind(t, cls.id, studentId),
+    c.db.prepare('DELETE FROM enrollments WHERE class_id=? AND student_id=? AND left_at IS NULL').bind(cls.id, studentId),
+  ]);
   return redirect(`/lop/${cls.id}/hoc-sinh?bao=da-xoa`);
+}
+
+/**
+ * Xoá hẳn mọi dữ liệu của một em khi phụ huynh yêu cầu (chỉ admin / dev): hồ sơ, ghi danh mọi lớp, bài nộp, điểm, nhận xét, luyện thêm,
+ * file ảnh / dự án trên R2, và tài khoản phụ huynh nếu không còn con nào khác. Không hoàn tác được. Nhật ký (data_deletions) chỉ ghi mã hồ sơ,
+ * người xoá và số lượng đã xoá — không giữ tên hay thông tin nào của em.
+ */
+export async function purge(c, id, studentId) {
+  const cls = await loadClass(c, id);
+  if (!isAdmin(c.user)) fail(403, 'Chỉ admin được xoá hẳn dữ liệu học sinh.');
+  const kid = isId(studentId) ? await c.db.prepare('SELECT s.id, s.name FROM enrollments e JOIN students s ON s.id=e.student_id WHERE e.class_id=? AND s.id=?')
+    .bind(cls.id, studentId).first() : null;
+  if (!kid) fail(404, 'Học sinh không có trong lớp.');
+  const f = await readForm(c.request, 2048);
+  if (!sameName(str(f, 'xac-nhan', 120), kid.name)) return redirect(`/lop/${cls.id}/hoc-sinh/${kid.id}/sua?bao=xoa-han-sai-ten`);
+  const { results: rows } = await c.db.prepare(`SELECT files FROM submissions WHERE student_id=?1 UNION ALL SELECT files FROM practice WHERE student_id=?1`).bind(kid.id).all();
+  const keys = rows.flatMap(r => { try { return JSON.parse(r.files).map(x => x.key).filter(Boolean); } catch { return []; } });
+  const { results: parents } = await c.db.prepare(`SELECT g.parent_id AS id, (SELECT COUNT(*) FROM guardians o WHERE o.parent_id=g.parent_id) AS kids
+    FROM guardians g WHERE g.student_id=?`).bind(kid.id).all();
+  const lonely = parents.filter(p => p.kids === 1).map(p => p.id);
+  const count = async sql => (await c.db.prepare(sql).bind(kid.id).first()).n;
+  const detail = { submissions: await count('SELECT COUNT(*) AS n FROM submissions WHERE student_id=?'), practice: await count('SELECT COUNT(*) AS n FROM practice WHERE student_id=?'),
+    enrollments: await count('SELECT COUNT(*) AS n FROM enrollments WHERE student_id=?'), files: keys.length, parentAccounts: lonely.length };
+  // file trên R2 xoá trước: CSDL còn nguyên nếu R2 lỗi, bấm lại là xoá tiếp (key đã mất thì R2 bỏ qua)
+  for (let i = 0; i < keys.length; i += 1000) await c.env.MODEL_FILES.delete(keys.slice(i, i + 1000));
+  await c.db.batch([
+    c.db.prepare('DELETE FROM submissions WHERE student_id=?').bind(kid.id),
+    c.db.prepare('DELETE FROM practice WHERE student_id=?').bind(kid.id),
+    c.db.prepare('DELETE FROM enrollments WHERE student_id=?').bind(kid.id),
+    c.db.prepare('DELETE FROM guardians WHERE student_id=?').bind(kid.id),
+    c.db.prepare('DELETE FROM students WHERE id=?').bind(kid.id),
+    // phụ huynh không còn con nào: xoá luôn tài khoản (phiên đăng nhập xoá theo); còn con khác thì giữ
+    ...lonely.map(pid => c.db.prepare("DELETE FROM accounts WHERE id=? AND role='parent' AND NOT EXISTS (SELECT 1 FROM guardians WHERE parent_id=?)").bind(pid, pid)),
+    c.db.prepare('INSERT INTO data_deletions(student_id,deleted_by,deleted_at,detail) VALUES(?,?,?,?)').bind(kid.id, c.user.id, now(), JSON.stringify(detail)),
+  ]);
+  return redirect(`/lop/${cls.id}/hoc-sinh?bao=da-xoa-han`);
 }
 
 export async function resetParent(c, id, parentId) {
@@ -250,6 +303,7 @@ export async function edit(c, id, studentId) {
   <p class="sub">Bài đã nộp, điểm và nhận xét của em được giữ nguyên.</p></div></header>
 <form class="card form" method="post" action="/lop/${cls.id}/hoc-sinh/${kid.id}/sua">
   ${alert(message)}
+  ${parents.map(p => `<input type="hidden" name="ph" value="${p.id}"><input type="hidden" name="goc-${p.id}" value="${esc(f ? str(f, 'goc-' + p.id, 30) : p.login)}">`).join('')}
   <div class="grid2">
     <label class="field"><span>Họ và tên học sinh</span><input name="name" value="${v('name', kid.name)}" maxlength="100" required></label>
     <label class="field"><span>Ngày sinh (không bắt buộc)</span><input name="birth" value="${v('birth', kid.birth_date ? showDate(kid.birth_date) : '')}" placeholder="dd/mm/yyyy" maxlength="10"></label>
@@ -264,11 +318,25 @@ export async function edit(c, id, studentId) {
     <label class="check"><input type="radio" name="pham-vi-${p.id}" value="rieng"${f?.get('pham-vi-' + p.id) === 'rieng' ? ' checked' : ''}><span>Chỉ ${esc(kid.name)} — em bị gắn nhầm vào số này</span></label></fieldset>` : ''}`).join('')}
   <p class="mute small">Đổi sang số chưa có tài khoản thì hệ thống cấp <b>mật khẩu mới</b>, chỉ hiện một lần. Người giữ số cũ không còn xem được em.</p>
   <button class="btn primary" type="submit">Lưu</button> <a class="btn ghost" href="/lop/${cls.id}/hoc-sinh">Huỷ</a>
-</form>` }), status);
+</form>${isAdmin(c.user) ? `
+<form class="card form danger-zone" method="post" action="/lop/${cls.id}/hoc-sinh/${kid.id}/xoa-han" data-confirm="Xoá hẳn mọi dữ liệu của ${esc(kid.name)}? Không khôi phục được.">
+  <h2>Xoá hẳn dữ liệu</h2>
+  ${alert(c.url.searchParams.get('bao') === 'xoa-han-sai-ten' ? 'Chưa xoá: tên gõ lại không khớp tên học sinh.' : '')}
+  <p class="mute small">Khi phụ huynh yêu cầu: xoá hồ sơ của em ở <b>mọi lớp</b>, bài đã nộp, điểm, nhận xét, bài luyện thêm, ảnh và file dự án; tài khoản phụ huynh không còn con nào khác cũng bị xoá. <b>Không khôi phục được.</b> Nhật ký chỉ ghi người xoá và số lượng, không giữ tên em.</p>
+  <label class="field"><span>Gõ lại họ tên học sinh để xác nhận</span><input name="xac-nhan" maxlength="100" autocomplete="off" required></label>
+  <button class="btn danger" type="submit">Xoá hẳn dữ liệu của ${esc(kid.name)}</button>
+</form>` : ''}` }), status);
   };
   if (c.request.method !== 'POST') return show();
 
   const f = await readForm(c.request);
+  // gửi lại form cũ (bấm 2 lần / F5) sau khi số đã đổi: phụ huynh của em không còn như lúc mở form, hoặc số gốc khác số hiện tại mà
+  // số gửi lên đã là số hiện tại → việc đổi số đã xong ở lần trước; mật khẩu mới chỉ hiện ở trang trả về của lần đó
+  const sent = f.getAll('ph').map(String);
+  if (sent.length && (sent.length !== parents.length || parents.some(p => !sent.includes(p.id))
+    || parents.some(p => { const goc = str(f, 'goc-' + p.id, 30); return goc && goc !== p.login && normalizePhone(str(f, 'sdt-' + p.id, 30)) === p.login; }))) {
+    return redirect(`/lop/${cls.id}/hoc-sinh?bao=doi-so-truoc`);
+  }
   const row = checkRow({ name: str(f, 'name', 120), birth: str(f, 'birth', 20), note: str(f, 'note', 200), phone: '0900000000' });   // số điện thoại kiểm riêng từng phụ huynh
   const errors = [...row.errors], changes = [];
   for (const p of parents) {

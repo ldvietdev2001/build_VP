@@ -27,6 +27,9 @@ export function openAccounts(filename = process.env.MODEL_DB_PATH || fileURLToPa
   }
   const visitColumns = db.prepare("SELECT name FROM pragma_table_info('page_visits')").all().map(c => c.name);
   if (visitColumns.length && !visitColumns.includes('isp')) db.exec(readFileSync(new URL('./migrations/0002-nha-mang-ban-do.sql', import.meta.url), 'utf8'));
+  // CSDL tạo trước khi có rời lớp: thêm enrollments.left_at (migrations/0004-roi-lop-xoa-han.sql)
+  const enrollColumns = db.prepare("SELECT name FROM pragma_table_info('enrollments')").all().map(c => c.name);
+  if (enrollColumns.length && !enrollColumns.includes('left_at')) db.exec(readFileSync(new URL('./migrations/0004-roi-lop-xoa-han.sql', import.meta.url), 'utf8'));
   db.exec(readFileSync(new URL('./accounts.sql', import.meta.url), 'utf8'));
   return {
     close: () => db.close(),

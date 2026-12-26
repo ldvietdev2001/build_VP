@@ -203,6 +203,49 @@ async function sinhTrangBanVe() {
 	return ds;
 }
 
+// ---- chính tả: tên chi tiết trong model.json lấy nguyên từ file CAD ("Thanh chứ L", "BRAIN", "Led BUmper"…) → sửa, viết hoa thống nhất ----
+// Thay thẳng trên chữ của file (không ghi lại cả JSON, giữ nguyên cách viết số), cả tên chi tiết (names) lẫn tiêu đề bước.
+// Chạy mỗi lần build: mô hình chép đè từ bản khác (dong-bo.mjs, file một trang mới tách) vẫn được sửa lại.
+const SUA_TEN_CHI_TIET = [
+	[/"BRAIN"/g, '"Brain"'],
+	[/Led bumper/gi, 'LED Bumper'],
+	[/Thanh chứ (?=[A-ZĐ])/g, 'Thanh chữ '],
+	[/chứ nhật/g, 'chữ nhật'],
+	[/xanh đương/g, 'xanh dương'],
+	[/Mảnh Cam\b/g, 'Mảnh cam'],
+];
+// tên bài viết sai (tên thư mục / đường dẫn giữ nguyên): model.json (title), trang hướng dẫn, các trang btvn của bài
+const SUA_TEN_BAI = [[/Cơ cấu Grap\b/g, 'Cơ cấu Grab']];
+async function suaChinhTa() {
+	const sua = async (f, luat) => {
+		if (!existsSync(f)) return 0;
+		const cu = await readFile(f, 'utf8');
+		const moi = luat.reduce((s, [a, b]) => s.replace(a, b), cu);
+		if (moi === cu) return 0;
+		await writeFile(f, moi);
+		return 1;
+	};
+	let n = 0;
+	for (const d of await readdir(SITE, { withFileTypes: true })) {
+		if (!d.isDirectory() || ['viewer', 'btvn', '_worker.js'].includes(d.name)) continue;
+		n += await sua(join(SITE, d.name, 'model.json'), [...SUA_TEN_CHI_TIET, ...SUA_TEN_BAI]);
+		n += await sua(join(SITE, d.name, 'index.html'), SUA_TEN_BAI);
+		const btvn = join(SITE, 'btvn', d.name);
+		if (existsSync(btvn)) for (const f of await readdir(btvn)) if (f.endsWith('.html')) n += await sua(join(btvn, f), SUA_TEN_BAI);
+	}
+	if (n) console.log(`  ✓ sửa chính tả tên chi tiết / tên bài: ${n} file`);
+}
+
+// ---- tên buổi theo syllabus (_worker.js/lms/courses.js — chỉ bản bán riêng có): bài N của khoá là buổi N ----
+// Thẻ thư viện giữ tên robot, thêm dòng "Buổi N · <tên buổi>" khi tên buổi khác tên robot (bỏ qua phần trong ngoặc, "Ôn tập –").
+let KHOA_HOC = null;
+try { ({ COURSES: KHOA_HOC } = await import('./model.zero1.id.vn/_worker.js/lms/courses.js')); } catch { /* bản Zero1: không có lớp học */ }
+const gonTen = s => s.toLowerCase().replace(/\(.*?\)/g, '').replace(/^ôn tập\s*[–·-]\s*/, '').replace(/[–·-]/g, ' ').replace(/\s+/g, ' ').trim();
+function tenBuoi(m) {
+	const t = KHOA_HOC?.[`rob${m.nam}${m.level}`]?.sessions[m.bai - 1];
+	return t && gonTen(t) !== gonTen(m.ten) ? t : '';
+}
+
 // ---- trang danh sách: thẻ mô hình chia theo Năm → Level ----
 // "ROB 1.2 · Bài 6 – Cỗ máy thu gom" → năm 1, level 2, bài 6. Không phải ROB: đọc "Ngoại khoá N1-L3" ở dòng phụ.
 function phanLoai(h1, sub, slug) {
@@ -233,17 +276,19 @@ async function trangDanhSach(banVe = []) {
 		});
 	}
 	ds.sort((a, b) => (a.nam || 99) - (b.nam || 99) || a.level - b.level || a.bai - b.bai || a.ten.localeCompare(b.ten, 'vi'));
+	ds.forEach(m => { m.buoi = m.ngoaiKhoa ? '' : tenBuoi(m); });
 	await writeHomework(SITE, ds);
 	ds = ds.filter(m => !m.banVe);
 
 	const anhThe = m => m.anh ? `<img src="${m.slug}/anh-bia.webp" alt="" loading="lazy" width="640" height="480">` : '<div class="trong">3D</div>';
 	const metaThe = m => m.banVe ? `<b>${m.buoc}</b> bước · hướng dẫn bản vẽ`
 		: `<b>${m.buoc}</b> bước · ${m.chang} chặng${m.chiTiet ? ` · ${m.chiTiet} chi tiết` : ''}`;
-	const the = m => `\t\t\t\t\t<a class="card${m.banVe ? ' banve' : ''}" href="${m.slug}/" data-nam="${m.nam}" data-tim="${esc(`${m.h1} ${m.ma || ''} bai ${m.bai} ${m.ngoaiKhoa ? 'ngoai khoa' : ''} ${m.banVe ? 'ban ve' : ''}`)}">
+	const the = m => `\t\t\t\t\t<a class="card${m.banVe ? ' banve' : ''}" href="${m.slug}/" data-nam="${m.nam}" data-tim="${esc(`${m.h1} ${m.buoi} ${m.ma || ''} bai ${m.bai} ${m.ngoaiKhoa ? 'ngoai khoa' : ''} ${m.banVe ? 'ban ve' : ''}`)}">
 						<div class="anh">${anhThe(m)}</div>
 						<div class="body">
 							<div class="tags">${m.ngoaiKhoa ? '<span class="tag nk">Ngoại khoá</span>' : `<span class="tag">Bài ${m.bai}</span>`}${m.ma ? `<span class="tag">${m.ma}</span>` : ''}${m.banVe ? '<span class="tag bv">Bản vẽ</span>' : ''}</div>
-							<div class="ten">${esc(m.ten)}</div>
+							<div class="ten">${esc(m.ten)}</div>${m.buoi ? `
+							<div class="buoi">Buổi ${m.bai} · ${esc(m.buoi)}</div>` : ''}
 							<div class="meta">${metaThe(m)}</div>
 						</div>
 					</a>`;
@@ -345,6 +390,7 @@ async function ganPhienBan() {
 const args = process.argv.slice(2);
 const chupLai = args.includes('--chup-lai');   // chụp lại ảnh bìa cho tất cả (mặc định chỉ chụp mô hình chưa có)
 for (const f of args.filter(a => !a.startsWith('--'))) await tach(f);
+await suaChinhTa();
 await chupAnhBia(!chupLai);
 const banVe = await sinhTrangBanVe();
 await taoXuongTuDo(SITE, { trinhDuyet: TRINH_DUYET.find(p => existsSync(p)) });

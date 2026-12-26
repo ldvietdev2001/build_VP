@@ -44,3 +44,8 @@ fetch('phien').then(r => r.json()).then(user => {
 	avatar.className = 'avatar ' + user.role;
 	account.hidden = false;
 }).catch(() => {});
+// Esc đóng menu tài khoản (giống lms/chung.js)
+document.addEventListener('keydown', e => {
+	if (e.key !== 'Escape') return;
+	for (const d of document.querySelectorAll('details.account[open]')) { d.open = false; d.querySelector('summary')?.focus(); }
+});

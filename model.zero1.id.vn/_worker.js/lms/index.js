@@ -26,6 +26,7 @@ const ROUTES = [
   ['POST', `/lop/${ID}/hoc-sinh/them`, students.add, MANAGERS],
   ['GET POST', `/lop/${ID}/hoc-sinh/${ID}/sua`, students.edit, MANAGERS],
   ['POST', `/lop/${ID}/hoc-sinh/${ID}/xoa`, students.remove, MANAGERS],
+  ['POST', `/lop/${ID}/hoc-sinh/${ID}/xoa-han`, students.purge, ['dev', 'admin']],
   ['POST', `/lop/${ID}/phu-huynh/${ID}/mat-khau`, students.resetParent, MANAGERS],
   ['GET POST', `/lop/${ID}/nhap`, students.importFile, MANAGERS],
   ['POST', `/lop/${ID}/nhap/xac-nhan`, students.importConfirm, MANAGERS],

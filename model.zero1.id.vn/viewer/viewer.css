@@ -712,3 +712,14 @@ footer {
 	grid-row: 1;
 	grid-column: 1
 }
+
+/* vùng chạm tối thiểu 44 px (máy tính bảng): đặt cuối file để thắng các khối @media thu gọn ở trên */
+.nav,
+.fb {
+	min-height: 44px
+}
+
+.chip {
+	height: 44px;
+	min-width: 44px
+}

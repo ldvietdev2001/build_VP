@@ -18,6 +18,7 @@ def VAT(i, c, r, tha=1): return dict(k='vat', i=i, c=c, r=r, tha=tha)
 def DEN(*ds): return dict(k='den', ds=list(ds))
 def CO(*t): return dict(k='coKhoi', ds=list(t))
 def VA(*k): return dict(k='va', ds=list(k))
+def CHO(*s): return dict(k='cho', ds=list(s))      # thời gian chờ: mỗi số giây một khối wait trong chương trình
 K_VE = dict(k='ve'); K_SACH = dict(k='khongCham')
 D = 'go_drivetrain_'; M = 'go_motion_'; C = 'go_control_'; S = 'go_sensing_'
 SPINFOR = CO(M + 'spin_for'); SPINPOS = CO(M + 'spin_to_position'); WAITU = CO(C + 'wait_until'); BUMP = CO(S + 'bumper'); LAP = CO(C + 'repeat', C + 'forever'); FOUND = CO(S + 'eye_found_object', D + 'drive_until')
@@ -96,7 +97,7 @@ bai('rob12-bai03', 'Trao đổi tín hiệu', (5, 3, 300), (1, 2, 90),
 bai('rob12-bai05', 'Tìm – hút – chở – thả', (4, 3, 300), (1, 1, 90),
     'Xe chạy tới khi Mắt thấy đĩa ĐỎ thì dừng, bật nam châm (boost), đợi 1 giây. Rẽ phải 90°, tiến 2 ô rồi thả đĩa (drop) trong ô XANH LÁ, lùi 100 mm.',
     ['drive', 'wait until', 'eye detects red?', 'stop driving', 'energize boost / drop', 'turn … for'],
-    [T('Đĩa nằm trong ô xanh lá (3,3) và đã thả', 4, VAT(0, 3, 3)), T('Thả xong thì lùi 100 mm', 1, dict(k='gan', x=2.37, y=2.17, r=.25)), T('Dừng xe nhờ Mắt', 2, CO(S + 'eye_detect', S + 'eye_found_object', D + 'drive_until')), T('Dùng nam châm boost rồi drop', 3, NCH)],
+    [T('Đĩa nằm trong ô xanh lá (3,3) và đã thả', 4, VAT(0, 3, 3)), T('Thả xong thì lùi 100 mm', 1, dict(k='gan', x=2.37, y=2.17, r=.25)), T('Dừng xe nhờ Mắt', 2, CO(S + 'eye_detect', S + 'eye_found_object', D + 'drive_until')), T('Dùng nam châm boost rồi drop', 2, NCH), T('Đợi 1 giây sau khi bật nam châm', 1, CHO(1))],
     [['tocXe', 30], ['xeChay'], ['choMat', 'red'], ['xeDung'], ['nc', 'boost'], ['cho', 1], ['re', 'right', 90], ['chay', 600], ['nc', 'drop'], ['chay', -100]],
     omau=[om(3, 3, 'green')], vat=[vat('dia', 3, 1, 'red')])
 
@@ -304,7 +305,7 @@ bai('rob23-bai01', 'Đón khách từng cabin', (3, 3, 300), (2, 2, 0),
 bai('rob23-bai02', 'Gác cổng bằng biến Boolean', (3, 3, 300), (2, 2, 0),
     'Hai người đưa thẻ trước Mắt: thẻ xanh lá rồi thẻ đỏ (mỗi thẻ 9 giây). Lặp 2 lần: chờ thấy thẻ, đợi 0,5 giây, đặt biến choPhepVao = "Mắt thấy xanh lá?". Nếu choPhepVao: đèn XANH LÁ, cổng Motor1 mở 45°, chờ 2 giây, đóng 0°. Nếu không: đèn ĐỎ, chốt Motor3 khoá 180°, chờ 1 giây, mở khoá 0°. Tắt đèn, chờ rút thẻ.',
     ['set biến Boolean', 'if … then … else', 'eye detects green?', 'spin to position', 'repeat', 'not'],
-    [T('Thẻ xanh: cổng Motor1 mở 45° rồi đóng', 2, MT('Motor1', 45, 0)), T('Thẻ đỏ: chốt Motor3 khoá 180° rồi mở', 2, MT('Motor3', 180, 0)), T('Đèn xanh → tắt → đỏ → tắt', 1, DEN('green', 'none', 'red', 'none')), T('Có đặt và dùng biến Boolean', 3, VA(CO('go_variables_set_boolean'), CO('go_variables_boolean'))), T('Dùng if … then … else', 2, IFE)],
+    [T('Thẻ xanh: cổng Motor1 mở 45° rồi đóng', 2, MT('Motor1', 45, 0)), T('Thẻ đỏ: chốt Motor3 khoá 180° rồi mở', 2, MT('Motor3', 180, 0)), T('Đèn xanh → tắt → đỏ → tắt', 1, DEN('green', 'none', 'red', 'none')), T('Có đặt và dùng biến Boolean', 2, VA(CO('go_variables_set_boolean'), CO('go_variables_boolean'))), T('Dùng if … then … else', 2, IFE), T('Chờ đúng 0,5 giây, 2 giây và 1 giây', 1, CHO(.5, 2, 1))],
     [['tocM', 'Motor1', 30], ['tocM', 'Motor3', 50], ['lap', 2, [['choDK', 'thay'], ['cho', .5], ['datDung', 'choPhepVao', ['mat', 'green']], ['neu', ['dung', 'choPhepVao'], [['den', 'green'], ['vitri', 'Motor1', 45], ['cho', 2], ['vitri', 'Motor1', 0]], [['den', 'red'], ['vitri', 'Motor3', 180], ['cho', 1], ['vitri', 'Motor3', 0]]], ['den', 'off'], ['choDK', ['khong', 'thay']]]]],
     vat=[vat('khoi', 2, 2, 'green', eye=1, mau=['green', 'red'], nhip=9)], cong=dict(m0=1, m1=3))
 
@@ -348,7 +349,7 @@ bai('rob23-bai08', 'Trạm giao hàng hai làng', (5, 5, 300), (3, 3, 0),
 bai('rob23-bai10', 'Thang máy chọn tầng', (6, 1, 300), (1, 1, 90),
     'Tạo khối nangHa (do) = Motor3 tới vị trí do. Nhấn LED Bumper để bắt đầu: nangHa 900, chạy 40% tới khi thấy thẻ ở kệ thì dừng, chờ 0,5 giây. Thẻ ĐỎ: phát tin tang1 và chờ; thẻ XANH LÁ: phát tin tang2 và chờ; khác: đèn ĐỎ. Rồi lùi 300 mm. Nhận tang1: nangHa 360, chờ 2 giây, nangHa 900. Nhận tang2: nangHa 720, chờ 2 giây, nangHa 900.',
     ['define My Block có tham số', 'broadcast … and wait', 'when I receive', 'if … else if … else', 'eye detects …?', 'wait until'],
-    [T('Hàng xuống đúng tầng 2: 900° → 720° → 900°', 4, MT('Motor3', 900, 720, 900, sai=10)), T('Dùng broadcast và when I receive', 2, VA(CO('go_events_broadcast_and_wait', 'go_events_broadcast'), CO('go_events_when_broadcasted'))), T('Khối nangHa có tham số độ', 2, VA(CO('go_myblock_define_n'), CO('go_myblock_param'), CO('go_myblock_call_n'))), T('Không đâm kệ, lùi về sau khi giao', 2, dict(k='va', ds=[dict(k='vat', i=0, cs=[[5, 1]]), O(4, 1)]))],
+    [T('Hàng xuống đúng tầng 2: 900° → 720° → 900°', 3, MT('Motor3', 900, 720, 900, sai=10)), T('Dùng broadcast và when I receive', 2, VA(CO('go_events_broadcast_and_wait', 'go_events_broadcast'), CO('go_events_when_broadcasted'))), T('Khối nangHa có tham số độ', 2, VA(CO('go_myblock_define_n'), CO('go_myblock_param'), CO('go_myblock_call_n'))), T('Không đâm kệ, lùi về sau khi giao', 2, dict(k='va', ds=[dict(k='vat', i=0, cs=[[5, 1]]), O(4, 1)])), T('Chờ 0,5 giây trước kệ, 2 giây ở mỗi tầng', 1, CHO(.5, 2, 2))],
     dict(chinh=[['tocM', 'Motor3', 80], ['kieuDung', 'Motor3', 'hold'], ['datVT', 'Motor3', 0], ['choBam'], ['choNha'], ['goi', 'nangHa', 900], ['tocXe', 40], ['xeChay'], ['choDK', 'thay'], ['xeDung'], ['cho', .5],
                 ['neu3', ['mat', 'red'], [['phat', 'tang1', 1]], ['mat', 'green'], [['phat', 'tang2', 1]], [['den', 'red']]], ['chay', -300]],
          khoi=dict(nangHa=dict(ts='do', lam=[['vitri', 'Motor3', ['ts', 'do']]])),

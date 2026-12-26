@@ -586,3 +586,12 @@ aside#panel {
 .xs-nut button[data-a="qp"] {
 	font-size: 13px
 }
+
+/* vùng chạm tối thiểu 44 px (máy tính bảng) */
+.xs-nut button,
+.xs-nhom button,
+.xs-tim,
+.lg-goiy,
+.lg-p {
+	min-height: 44px
+}

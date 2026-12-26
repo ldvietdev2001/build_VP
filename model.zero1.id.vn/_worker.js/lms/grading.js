@@ -8,10 +8,11 @@ import { byVnName } from './students.js';
 import { ACTIVITY, parseJson, resultLines, showScore, stars, suggestScore } from './homework.js';
 import { hhmm, longDay, when } from './time.js';
 
+// em đang học + em đã chuyển / rời lớp mà có bài nộp ở buổi này (bài cũ vẫn chấm, xem được)
 async function roster(c, cls, m) {
-  const { results } = await c.db.prepare(`SELECT st.id, st.name, sb.results, sb.files, sb.submitted_at, sb.score, sb.comment, sb.graded_at
+  const { results } = await c.db.prepare(`SELECT st.id, st.name, e.left_at, sb.results, sb.files, sb.submitted_at, sb.score, sb.comment, sb.graded_at
     FROM enrollments e JOIN students st ON st.id=e.student_id
-    LEFT JOIN submissions sb ON sb.meeting_id=? AND sb.student_id=st.id WHERE e.class_id=?`).bind(m.id, cls.id).all();
+    LEFT JOIN submissions sb ON sb.meeting_id=? AND sb.student_id=st.id WHERE e.class_id=? AND (e.left_at IS NULL OR sb.submitted_at IS NOT NULL)`).bind(m.id, cls.id).all();
   return results.map(r => ({ ...r, results: parseJson(r.results, []), files: parseJson(r.files, []) })).sort(byVnName);
 }
 const statusOf = r => (r.graded_at && r.score !== null
@@ -28,7 +29,7 @@ export async function meeting(c, id, no) {
   const sent = list.filter(r => r.submitted_at).length, graded = list.filter(r => r.graded_at && r.score !== null).length;
   const rows = list.map(r => {
     const [kind, label] = statusOf(r);
-    return `<li class="row"><div class="row-main"><p class="row-title">${esc(r.name)}</p>
+    return `<li class="row"><div class="row-main"><p class="row-title">${esc(r.name)}${r.left_at ? ' <span class="chip lock">đã chuyển lớp</span>' : ''}</p>
     <p><span class="chip ${kind}">${label}</span>${r.submitted_at ? ` <span class="meta">nộp ${when(r.submitted_at)}</span>` : ''}</p>
     ${r.results.map(x => `<span class="tag">${esc(ACTIVITY[x.activity])} ${stars(x)}</span>`).join(' ')}${r.files.some(f => f.kind === 'du-an') ? ' <span class="tag">🤖 có robot 3D</span>' : ''}</div>
     <div class="row-side"><a class="btn small${r.submitted_at && kind !== 'done' ? ' primary' : ''}" href="/lop/${cls.id}/buoi/${m.no}/hs/${r.id}">${canGrade(c.user, cls) ? (kind === 'done' ? 'Xem / sửa điểm' : 'Chấm') : 'Xem'}</a></div></li>`;
@@ -43,7 +44,7 @@ export async function meeting(c, id, no) {
 </header>
 ${flash(c.url)}
 <p class="toolbar"><span class="chip sent">${sent}/${list.length} đã nộp</span> <span class="chip done">${graded} đã chấm</span></p>
-${rows ? `<ol class="list">${rows}</ol>` : '<div class="card empty"><h2>Lớp chưa có học sinh</h2></div>'}`,
+${rows ? `<ol class="list">${rows}</ol>` : `<div class="card empty"><h2>Lớp chưa có học sinh</h2><p><a href="/lop/${cls.id}/hoc-sinh">Sang tab Học sinh để thêm em vào lớp →</a></p></div>`}`,
   }));
 }
 

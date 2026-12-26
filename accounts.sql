@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS enrollments (
   class_id TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
   student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
   joined_at INTEGER NOT NULL,
+  left_at INTEGER,   -- em đã chuyển / rời lớp lúc này (NULL = đang học); giữ dòng để còn xem bài cũ (migrations/0004)
   PRIMARY KEY (class_id, student_id)
 );
 CREATE INDEX IF NOT EXISTS enrollments_student ON enrollments(student_id);
@@ -116,6 +117,15 @@ CREATE TABLE IF NOT EXISTS submissions (
   PRIMARY KEY (meeting_id, student_id)
 );
 CREATE INDEX IF NOT EXISTS submissions_student ON submissions(student_id);
+
+-- Nhật ký xoá hẳn dữ liệu một em (phụ huynh yêu cầu): chỉ ghi mã hồ sơ, người xoá, số dòng / file đã xoá — không giữ tên hay thông tin của em
+CREATE TABLE IF NOT EXISTS data_deletions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id TEXT NOT NULL,
+  deleted_by TEXT NOT NULL,
+  deleted_at INTEGER NOT NULL,
+  detail TEXT NOT NULL
+);
 
 -- Luyện thêm: em làm bất kỳ bài nào trong thư viện bài tập (btvn/, bài cố định, Xưởng tự do), ngoài bài của buổi.
 -- Mỗi em một dòng cho mỗi bài (slug); làm lại thì thay kết quả cùng hoạt động. Giáo viên lớp em học xem được.

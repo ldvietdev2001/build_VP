@@ -45,7 +45,7 @@ export async function list(c) {
   const mine = c.user.role === 'teacher';
   const t = now();
   const { results } = await c.db.prepare(`SELECT c.id, c.name, c.course, c.closed, t.name AS teacher_name, s.name AS staff_name,
-      (SELECT COUNT(*) FROM enrollments e WHERE e.class_id=c.id) AS students,
+      (SELECT COUNT(*) FROM enrollments e WHERE e.class_id=c.id AND e.left_at IS NULL) AS students,
       (SELECT MIN(m.starts_at) FROM meetings m WHERE m.class_id=c.id AND m.ends_at>?1) AS next_at,
       (SELECT COUNT(*) FROM meetings m WHERE m.class_id=c.id) AS total,
       (SELECT COUNT(*) FROM meetings m WHERE m.class_id=c.id AND m.ends_at<=?1) AS done,
@@ -87,6 +87,7 @@ function createForm(c, ppl, v, message = '') {
 <header class="page-head"><div><h1>Tạo lớp</h1><p class="sub">Chọn khoá và lịch học. Mỗi buổi học xong, bài về nhà của buổi đó tự mở cho học sinh.</p></div></header>
 <form class="card form" method="post" action="/lop/them">
   ${alert(message)}
+  <input type="hidden" name="once" value="${esc(v.once || crypto.randomUUID())}">
   <div class="grid2">
     <label class="field"><span>Tên lớp</span><input name="name" value="${esc(v.name)}" maxlength="100" required placeholder="VD: ROB 1.1 – T3 T5 18h"></label>
     <label class="field"><span>Khoá học</span><select name="course" required>${Object.entries(COURSES).map(([k, co]) =>
@@ -125,7 +126,7 @@ export async function create(c) {
   }
   const f = await readForm(c.request);
   const v = { name: str(f, 'name', 100), course: str(f, 'course', 10), teacher: str(f, 'teacher', 36), staff: str(f, 'staff', 36), start: str(f, 'start', 10),
-    time: str(f, 'time', 5), minutes: Number(f.get('minutes')), count: Number(f.get('count')), weekdays: f.getAll('weekdays').map(Number).filter(d => d >= 0 && d <= 6) };
+    once: isId(str(f, 'once', 36)) ? str(f, 'once', 36) : '', time: str(f, 'time', 5), minutes: Number(f.get('minutes')), count: Number(f.get('count')), weekdays: f.getAll('weekdays').map(Number).filter(d => d >= 0 && d <= 6) };
   const bad = msg => html(createForm(c, ppl, v, msg), 400);
   if (!v.name) return bad('Nhập tên lớp.');
   if (!COURSES[v.course]) return bad('Chọn khoá học.');
@@ -136,13 +137,16 @@ export async function create(c) {
   if (!Number.isInteger(v.count) || v.count < 1 || v.count > 30) return bad('Số buổi từ 1 đến 30.');
   const slots = buildSchedule(v.start, v.time, v.minutes, v.count, new Set(v.weekdays));
   if (!slots) return bad('Ngày / giờ bắt đầu không hợp lệ.');
-  const id = crypto.randomUUID();
-  await c.db.batch([
+  // form mang sẵn một id ngẫu nhiên (once) làm id lớp: bấm gửi 2 lần / F5 thì lần sau gặp lớp đã có → mở lớp đó, không tạo trùng
+  const id = v.once || crypto.randomUUID();
+  const made = () => c.db.prepare('SELECT 1 FROM classes WHERE id=?').bind(id).first();
+  if (v.once && await made()) return redirect(`/lop/${id}?bao=da-tao-lop`);
+  try { await c.db.batch([
     c.db.prepare('INSERT INTO classes(id,name,course,teacher_id,staff_id,created_at) VALUES(?,?,?,?,?,?)')
       .bind(id, v.name, v.course, v.teacher || null, v.staff || null, now()),
     ...slots.map(([s, e], i) => c.db.prepare('INSERT INTO meetings(id,class_id,no,starts_at,ends_at) VALUES(?,?,?,?,?)')
       .bind(crypto.randomUUID(), id, i + 1, s, e)),
-  ]);
+  ]); } catch (e) { if (!(v.once && await made())) throw e; }   // hai lần gửi chạy song song: lần sau vấp khoá chính
   return redirect(`/lop/${id}?bao=da-tao-lop`);
 }
 
@@ -156,7 +160,7 @@ export async function show(c, id) {
       (SELECT COUNT(*) FROM submissions sb JOIN enrollments e ON e.class_id=m.class_id AND e.student_id=sb.student_id
         WHERE sb.meeting_id=m.id AND sb.submitted_at IS NOT NULL AND (sb.graded_at IS NULL OR sb.submitted_at>sb.graded_at)) AS waiting
     FROM meetings m WHERE m.class_id=? ORDER BY m.no`).bind(cls.id).all();
-  const students = (await c.db.prepare('SELECT COUNT(*) AS n FROM enrollments WHERE class_id=?').bind(cls.id).first()).n;
+  const students = (await c.db.prepare('SELECT COUNT(*) AS n FROM enrollments WHERE class_id=? AND left_at IS NULL').bind(cls.id).first()).n;
   const nextNo = results.find(m => m.ends_at > t)?.no;
   const rows = results.map(m => {
     const hw = homeworkOf(cls.course, m.no);

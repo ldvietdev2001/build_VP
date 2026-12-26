@@ -225,7 +225,9 @@ async function handle(request, env, context = {}) {
     if (path.startsWith('/btvn/') || path.startsWith('/bai-co-dinh/')) {
       // thư viện bài tập (bài 3D + bài cố định) gộp vào lớp học: phải đăng nhập (phụ huynh cho con làm ở Luyện thêm, giáo viên xem ở Kho bài tập);
       // danh mục cũ /btvn/ chuyển về /luyen-them
-      const user = await session(request, env.MODEL_DB);
+      // localAssetPreview: chỉ serve.mjs --render-assets đặt (máy build, nghe 127.0.0.1, không có CSDL tài khoản) để trình duyệt không giao diện
+      // dò chi-tiet.json của xuong-tu-do — biến môi trường Cloudflare luôn là chuỗi nên không bao giờ === true
+      const user = env.localAssetPreview === true ? { role: 'dev' } : await session(request, env.MODEL_DB);
       context.user = user;
       if (!user) return !/\.(?!html$)[\w]+$/.test(path) ? redirect('/dang-nhap?next=' + encodeURIComponent(path + url.search)) : error('Vui lòng đăng nhập', 401);
       if (path === '/btvn/' || path === '/btvn/index.html') return redirect('/luyen-them');
@@ -249,6 +251,13 @@ async function handle(request, env, context = {}) {
       return result;
     }
     if (path === '/tai-khoan.css') return asset(request, env, path);
+    // biểu tượng tab (trình duyệt tự xin /favicon.ico ở mọi trang, kể cả trang đăng nhập): công khai, cache một tuần
+    if (path === '/favicon.ico') {
+      const result = await asset(request, env, path);
+      const out = new Response(result.body, result);
+      if (result.ok) out.headers.set('Cache-Control', 'public, max-age=604800');
+      return out;
+    }
     if (path.startsWith('/lms/')) return asset(request, env, path);
   }
   let form = null;

@@ -47,7 +47,11 @@ export async function taoXuongTuDo(SITE, { trinhDuyet, inNguon = false } = {}) {
 	const thuMuc = readdirSync(SITE, { withFileTypes: true })
 		.filter(d => d.isDirectory() && !['xuong-tu-do', 'viewer', 'btvn'].includes(d.name) && coMoHinh(join(SITE, d.name)))
 		.map(d => d.name).sort();
-	const geoms = [], steps = [], names = {}, khoi = [], nguon = {};
+	const geoms = [], steps = [], names = {}, khoi = [], nguon = {}, an = [];
+	// mã chi tiết (pn) đã có trong thư viện trước: robot học sinh đã lưu ghi theo pn → không được bỏ. Hai pn trùng tên (vd. sau khi sửa chính tả
+	// "Thanh chứ L" → "Thanh chữ L") thì pn đến sau vẫn giữ nhưng ẩn khỏi khay (an), chỉ để nạp lại robot cũ.
+	let pnCu = new Set();
+	try { pnCu = new Set(Object.keys(JSON.parse(readFileSync(join(RA, 'model.json'), 'utf8')).names || {})); } catch { /* chưa có thư viện */ }
 	let off = 0;
 	const daCo = new Set();   // theo tên chi tiết (cùng tên = cùng loại, kể cả khác mã pn giữa các mô hình)
 	for (const d of thuMuc) {
@@ -57,10 +61,13 @@ export async function taoXuongTuDo(SITE, { trinhDuyet, inNguon = false } = {}) {
 			const it0 = st.items && st.items[0]; if (!it0) continue;
 			const pn = it0.pn, ten = (M.names[pn] || '').trim(); if (!ten) continue;
 			const khoa = ten.toLowerCase();
-			if (daCo.has(khoa) || names[pn]) continue;
+			if (names[pn]) continue;
+			const trung = daCo.has(khoa);
+			if (trung && !pnCu.has(pn)) continue;
 			const items = st.items.filter(it => it.inst === 0 && it.pn === pn);
 			if (!items.length) continue;
-			daCo.add(khoa); names[pn] = ten; nguon[ten] = d;
+			if (trung) an.push(pn); else { daCo.add(khoa); nguon[ten] = d; }
+			names[pn] = ten;
 			steps.push({
 				phase: 0, title: ten, hints: [], fly: [0, 0, 0], count: 1,
 				items: items.map(it => {
@@ -81,7 +88,7 @@ export async function taoXuongTuDo(SITE, { trinhDuyet, inNguon = false } = {}) {
 	const json = JSON.stringify({
 		title: 'Xưởng tự do – tất cả chi tiết VEX GO',
 		core: { c: [0, 0, 0], r: 160 }, geoms, steps,
-		phases: [{ title: 'Chi tiết', first: 0, last: steps.length - 1 }], names,
+		phases: [{ title: 'Chi tiết', first: 0, last: steps.length - 1 }], names, ...(an.length ? { an: an.sort() } : {}),
 	});
 	const bin = Buffer.concat(khoi), pJson = join(RA, 'model.json'), pBin = join(RA, 'model.bin');
 	// so theo nội dung (bản đang có có thể đã gom sang thư viện lưới: geoms có h, không có model.bin)
@@ -90,7 +97,7 @@ export async function taoXuongTuDo(SITE, { trinhDuyet, inNguon = false } = {}) {
 	const doi = !cuMH || chuan(cuMH.MODEL) !== chuan(JSON.parse(json)) || !cuMH.raw.equals(bin);
 	if (doi) { writeFileSync(pJson, json); writeFileSync(pBin, gzipSync(bin, { level: 9 })); gomLuoi(SITE); }
 	writeFileSync(join(RA, 'index.html'), TRANG);
-	console.log(`  ✓ xuong-tu-do: ${steps.length} loại chi tiết từ ${thuMuc.length} mô hình${doi ? ' (thư viện mới)' : ''}`);
+	console.log(`  ✓ xuong-tu-do: ${steps.length - an.length} loại chi tiết${an.length ? ` (+${an.length} mã cũ ẩn)` : ''} từ ${thuMuc.length} mô hình${doi ? ' (thư viện mới)' : ''}`);
 	if (inNguon) for (const t of Object.keys(nguon).sort((a, b) => a.localeCompare(b, 'vi'))) console.log(`     ${t}  ←  ${nguon[t]}`);
 	// chi-tiet.json phải cùng phiên bản dò với viewer/xuong.js (xuatTT trả v); khác thì dò lại
 	let cu = null; try { cu = JSON.parse(readFileSync(join(RA, 'chi-tiet.json'), 'utf8')).v; } catch { }

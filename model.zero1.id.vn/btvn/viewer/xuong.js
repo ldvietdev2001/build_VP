@@ -135,6 +135,7 @@ function dauNoiDay(){   // đầu nối: vòng tròn có lỗ chốt ở giữa 
   g.add(sub); g.updateMatrixWorld(true); return g; }
 Object.keys(MAU).forEach(pn=>{ const ten=MODEL.names[pn]; if(!/^Dây/i.test(ten)) return; DAY[pn]={L:DAI_DAY[ten]||200}; MAU[pn]=dauNoiDay(); });
 const LOAI=Object.keys(MAU).sort((a,b)=>MODEL.names[a].localeCompare(MODEL.names[b],'vi'));
+const KHAY=LOAI.filter(pn=>!(MODEL.an||[]).includes(pn));   // khay chi tiết: bỏ mã cũ trùng tên (MODEL.an — tao-xuong-tu-do.mjs), mã đó chỉ để nạp robot đã lưu
 
 // ---- dữ liệu hình học từng loại (tính khi cần): kiểu, lỗ, ô chiếm chỗ ----
 const RC=new THREE.Raycaster(); RC.firstHitOnly=false;
@@ -391,8 +392,17 @@ function kemChot(ds){   // chốt chỉ cắm vào các khối đang dời thì 
 // ---- lịch sử + lưu ----
 const lichSu=[];
 function trangThai(){return ban.children.map(o=>({pn:o.userData.pn,p:o.position.toArray().map(v=>+v.toFixed(3)),q:o.quaternion.toArray().map(v=>+v.toFixed(6)),...(o.userData.coHuong?{h:1}:{}),...(camTay.has(o)?{c:1}:{}),...(o.userData.day?{y:o.userData.day.L?[o.userData.day.id,o.userData.day.dau,o.userData.day.L]:[o.userData.day.id,o.userData.day.dau]}:{})}));}
-function napTrangThai(ds){chon.clear(); camTay.clear(); while(ban.children.length) ban.remove(ban.children[0]);
-  (ds||[]).forEach(d=>{if(!MAU[d.pn]) return; const o=taoChiTiet(d.pn); o.position.fromArray(d.p); o.quaternion.fromArray(d.q); if(d.h) o.userData.coHuong=true; if(d.c) camTay.add(o); if(d.y){ o.userData.day={id:d.y[0],dau:d.y[1]}; if(d.y[2]) o.userData.day.L=d.y[2]; soDay=Math.max(soDay,d.y[0]); } ban.add(o);}); demSo(); veChon();}
+// file dự án có thể bị sửa tay: phần tử nào hỏng (không phải object, mã chi tiết lạ, p không đủ 3 số / q không đủ 4 số hữu hạn) thì bỏ qua riêng nó,
+// không để một phần tử làm mất cả robot. Trả về số phần tử đã bỏ qua.
+const soOK=x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<1e5, dsSo=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(soOK);
+const ctHopLe=d=>!!d&&typeof d==='object'&&typeof d.pn==='string'&&Object.prototype.hasOwnProperty.call(MAU,d.pn)&&dsSo(d.p,3)&&dsSo(d.q,4)&&Math.hypot(...d.q)>1e-6;
+function napTrangThai(ds){chon.clear(); camTay.clear(); while(ban.children.length) ban.remove(ban.children[0]); let boQua=0;
+  (Array.isArray(ds)?ds:[]).forEach(d=>{ if(!ctHopLe(d)){ boQua++; return; }
+    try{ const o=taoChiTiet(d.pn); o.position.fromArray(d.p); o.quaternion.fromArray(d.q).normalize(); if(d.h) o.userData.coHuong=true; if(d.c) camTay.add(o);
+      if(Array.isArray(d.y)&&Number.isInteger(d.y[0])&&d.y[0]>0&&d.y[0]<1e6){ o.userData.day={id:d.y[0],dau:d.y[1]?1:0}; if(soOK(d.y[2])&&d.y[2]>0) o.userData.day.L=d.y[2]; soDay=Math.max(soDay,d.y[0]); }
+      ban.add(o); }catch(e){ boQua++; } });
+  demSo(); veChon(); return boQua; }
+const baoBoQua=n=>n?' <b>Bỏ qua '+n+' chi tiết hỏng</b> trong file.':'';
 let soDay=0;
 function banDay(o){ const d=o.userData.day; if(!d) return null; return ban.children.find(x=>x!==o&&x.userData.day&&x.userData.day.id===d.id)||null; }
 function diemRa(o){ return toWorld(o,V(7.3,0,0)); }   // chỗ sợi dây đi ra khỏi đầu nối
@@ -868,9 +878,9 @@ function locKhay(){ const q=(document.getElementById('timCT')?.value||'').trim()
   document.querySelectorAll('.xs-nhom button').forEach(b=>b.classList.toggle('on',b.dataset.n===locNhom));
   const tr=document.getElementById('khayTrong'); if(tr) tr.hidden=n>0; }
 function vePanel(du){
-  const coLoc=TU_DO||LOAI.length>30, dem=k=>LOAI.filter(pn=>nhomCua(pn)===k).length;
+  const coLoc=TU_DO||KHAY.length>30, dem=k=>KHAY.filter(pn=>nhomCua(pn)===k).length;
   const loc=coLoc?`<input class="xs-tim" id="timCT" type="search" placeholder="Tìm chi tiết… (VD: 4x6, chốt đỏ, motor)" aria-label="Tìm chi tiết">
-  <div class="xs-nhom"><button data-n="all" class="on">Tất cả <small>${LOAI.length}</small></button>${NHOM.filter(n=>dem(n[0])).map(n=>`<button data-n="${n[0]}">${n[1]} <small>${dem(n[0])}</small></button>`).join('')}</div>`:'';
+  <div class="xs-nhom"><button data-n="all" class="on">Tất cả <small>${KHAY.length}</small></button>${NHOM.filter(n=>dem(n[0])).map(n=>`<button data-n="${n[0]}">${n[1]} <small>${dem(n[0])}</small></button>`).join('')}</div>`:'';
   panel.innerHTML=`<div class="phase">${TU_DO?'XƯỞNG TỰ DO':'XƯỞNG SÁNG TẠO'}</div>
   <div class="steptitle">Tự thiết kế robot của em</div>
   <label class="bt-ten">Tên robot<input id="tenRobot" maxlength="40" placeholder="VD: Xe cứu hoả siêu tốc" value="${esc(du.ten||'')}"></label>
@@ -878,9 +888,9 @@ function vePanel(du){
   <button class="sb-mo" id="moSaBan" style="display:block;width:100%;margin:6px 0 10px;padding:11px 10px;border:0;border-radius:12px;background:#FFC93C;color:#1E2433;font:700 17px \'Barlow Condensed\',Arial,sans-serif;letter-spacing:.5px;cursor:pointer;box-shadow:0 3px 0 #E0A800" title="Đưa robot vừa lắp ra sa bàn, lập trình bằng khối lệnh như VEXcode GO">▶ CHẠY THỬ TRÊN SA BÀN</button>
   <div class="xs-cc" id="cc"></div>
   <div class="bt-tb" id="tb"></div>
-  <h4 class="lg-h">KHAY CHI TIẾT <small>· ${LOAI.length} loại · trên sa bàn: <b id="dem">0</b></small></h4>${loc}
+  <h4 class="lg-h">KHAY CHI TIẾT <small>· ${KHAY.length} loại · trên sa bàn: <b id="dem">0</b></small></h4>${loc}
   <p class="xs-trong" id="khayTrong" hidden>Không có chi tiết phù hợp.</p>
-  <div class="khay" id="khay">${LOAI.map(pn=>`<div class="kh" data-pn="${pn}" title="${esc(MODEL.names[pn])}"><img src="${THUMB[pn]}" alt="" draggable="false"><span class="n">${esc(MODEL.names[pn])}</span></div>`).join('')}</div>`;
+  <div class="khay" id="khay">${KHAY.map(pn=>`<div class="kh" data-pn="${pn}" title="${esc(MODEL.names[pn])}"><img src="${THUMB[pn]}" alt="" draggable="false"><span class="n">${esc(MODEL.names[pn])}</span></div>`).join('')}</div>`;
   panel.querySelectorAll('.kh').forEach(k=>k.addEventListener('pointerdown',batDauKeoKhay));
   if(coLoc){ document.getElementById('timCT').addEventListener('input',locKhay);
     panel.querySelectorAll('.xs-nhom button').forEach(b=>b.onclick=()=>{locNhom=b.dataset.n; locKhay();}); }
@@ -956,7 +966,7 @@ function veNutSaBan(){ const nut=document.getElementById('moSaBan'); if(!nut||!k
 // ---- khởi động ----
 document.getElementById('bPrev').hidden=true;
 document.getElementById('dots').innerHTML=TU_DO
-  ?'<span class="chip cur">🧰 Xưởng tự do · '+LOAI.length+' loại chi tiết VEX GO</span><a class="chip" href="../">🏠 Danh mục bài tập</a>'
+  ?'<span class="chip cur">🧰 Xưởng tự do · '+KHAY.length+' loại chi tiết VEX GO</span><a class="chip" href="../">🏠 Danh mục bài tập</a>'
   :'<span class="chip cur">🛠 Bước 3/3 · lắp tự do, chạy thử trên sa bàn</span>';
 const bN=document.getElementById('bNext');
 if(XEM){ bN.textContent='▶ CHẠY THỬ CHƯƠNG TRÌNH'; bN.onclick=()=>moSaBan(); }
@@ -966,7 +976,7 @@ document.getElementById('bReplay').hidden=true; document.getElementById('bFade')
 document.getElementById('bView').onclick=()=>nhinTong(false);
 const BAI=await layBaiDaNop(), du=BAI.du; vePanel(XEM?{}:du); veNutSaBan();
 if(BAI.cu){ napTrangThai(BAI.cu); lichSu.push(JSON.stringify(trangThai())); }   // bản dở trên máy này trước khi tải bài đã nộp: Hoàn tác lấy lại được
-napTrangThai(XEM?[]:du.ds||[]); if(ban.children.length) lichSu.push(JSON.stringify(trangThai()));
+const boQuaDau=napTrangThai(XEM?[]:du.ds||[]); if(ban.children.length) lichSu.push(JSON.stringify(trangThai()));
 function resize(){const r=mainEl.getBoundingClientRect(); renderer.setSize(r.width,r.height,false); camera.aspect=r.width/Math.max(1,r.height); camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(mainEl); resize(); nhinTong(true);
 Z1.khung({onLayout:()=>{resize();}});
@@ -977,15 +987,15 @@ if(XEM){   // LMS gửi file dự án (<tên>.zero1.json) học sinh đã nộp 
     const m=e.data; if(!m||m.type!=='zero1-btvn-xem'||!m.duAn) return;
     const d=m.duAn; window.__khoiXem=d.khoi||null; window.__deXem=d.deSaBan||null;
     const t=document.getElementById('tenRobot'); if(t){ t.value=d.ten||''; t.readOnly=true; }
-    lichSu.length=0; napTrangThai(Array.isArray(d.robot)?d.robot:[]); nhinTong(true);
-    thongBao('👀 Bài của <b>'+esc(m.hocSinh||'học sinh')+'</b>: '+ban.children.length+' chi tiết'+(d.khoi?' · có chương trình — bấm <b>▶ CHẠY THỬ</b> để xem robot chạy trên sa bàn.':' · chưa có chương trình.'),'ok');
+    lichSu.length=0; const boQua=napTrangThai(Array.isArray(d.robot)?d.robot:[]); nhinTong(true);
+    thongBao('👀 Bài của <b>'+esc(m.hocSinh||'học sinh')+'</b>: '+ban.children.length+' chi tiết'+(d.khoi?' · có chương trình — bấm <b>▶ CHẠY THỬ</b> để xem robot chạy trên sa bàn.':' · chưa có chương trình.')+baoBoQua(boQua),boQua?'no':'ok');
     Z1.nhanBuoc('<b>BÀI NỘP</b> · '+esc(m.hocSinh||''));
   });
   window.parent.postMessage({type:'zero1-btvn-san-sang'},location.origin);
 }
 document.getElementById('loading').remove();
 if(!ban.children.length) thongBao('👉 Kéo một chi tiết từ khay ra sa bàn để bắt đầu.');
-if(BAI.taiVe) thongBao('📂 Đã mở lại bài em đã nộp: '+ban.children.length+' chi tiết'+(window.__khoiNop?' và chương trình':'')+'. Em làm tiếp rồi nộp lại được.','ok');
+if(BAI.taiVe) thongBao('📂 Đã mở lại bài em đã nộp: '+ban.children.length+' chi tiết'+(window.__khoiNop?' và chương trình':'')+'. Em làm tiếp rồi nộp lại được.'+baoBoQua(boQuaDau),'ok');
 if(BAI.loi) thongBao('⚠ Chưa tải được bài em đã nộp (mạng yếu?). Tải lại trang để thử lại — bài đã nộp vẫn còn ở chỗ thầy cô.','no');
 const dayG=new THREE.Group(); scene.add(dayG); const matDay=new THREE.MeshStandardMaterial({color:0x1d2025,roughness:.85}); let kyDay='';
 function veDay(){   // thân dây: thẳng khi căng, võng xuống khi chùng, nằm trên mặt bàn nếu chạm bàn
@@ -1025,7 +1035,7 @@ requestAnimationFrame(tick);
 if(/[?&]xuat-chi-tiet\b/.test(location.search)){ const pre=document.createElement('pre'); pre.id='chi-tiet-json'; pre.textContent=JSON.stringify(xuatTT()); document.body.appendChild(pre); }
 (function donNen(){ const pn=LOAI.find(p=>!TT[p]); if(!pn) return; setTimeout(()=>{ tt(pn); donNen(); },120); })();
 // ---- sa bàn: viewer/sa-ban.js + blockly.min.js tải khi bấm nút ----
-const SA_BAN_V='b4d99dff', BLOCKLY_V='d6cad309';
+const SA_BAN_V='be116a8a', BLOCKLY_V='d6cad309';
 window.__XN={trongVat,tatCa,laChot,trucChot,loTG,keNoi,xuyenLo,chotLien,MODEL,taoChiTiet,tt,toWorld,dirWorld,hopTG,DAY,E,V,banDay,
   ten:o=>MODEL.names[o.userData.pn], tenRobot:()=>((document.getElementById('tenRobot')||{}).value||'').trim(), thongBao};
 async function moSaBan(){
@@ -1036,7 +1046,8 @@ async function moSaBan(){
   try{ nut&&(nut.disabled=true, nut.textContent='Đang mở sa bàn…');
     if(!window.Blockly) await tai(goc+'blockly.min.js?v='+BLOCKLY_V);
     if(!window.SaBan) await tai(goc+'sa-ban.js?v='+SA_BAN_V);
-    if(window.SaBan.taiDe) await window.SaBan.taiDe();
+    // chỉ bài có thiết bị (Brain / Motor / …) mới có sa-ban.json riêng (cùng quy tắc homework.mjs: coThietBi) — Xưởng tự do và bài Lắp sáng tạo không gọi, khỏi 404
+    if(window.SaBan.taiDe&&!TU_DO&&MODEL.steps.some(s=>(s.items||[]).some(i=>/^(Brain|Motor|LED Bumper|Mắt|Eye|Nam châm)/.test(MODEL.names[i.pn]||'')))) await window.SaBan.taiDe();
     window.SaBan.mo(window.__XN); }
   catch(e){ thongBao('⛔ Không tải được sa bàn ('+e.message+').','no'); }
   finally{ if(nut){ nut.disabled=false; nut.textContent='▶ CHẠY THỬ TRÊN SA BÀN'; } } }
@@ -1052,7 +1063,7 @@ window.__api={dk3:(i,x,y,z)=>{ const o=ban.children[i], s=chup([o]); const n=dat
   vat:(i,p)=>trongVat(ban.children[i],p), dbgCot:(pn,y,z)=>{const ms=meshesOf(MAU[pn]); RC.set(V(-200,y,z),E[0]); RC.far=1e4; return RC.intersectObjects(ms,false).map(h=>[+h.distance.toFixed(2),+h.face.normal.clone().transformDirection(h.object.matrixWorld).x.toFixed(2)]);}, vx:pn=>{const T=tt(pn); return [T.vox.n,T.vox.r,T.vox.mau.length,T.B.min.toArray()];}, lo:(i)=>loTG(ban.children[i]).map(l=>({p:l.p.toArray().map(v=>+v.toFixed(1)),a:l.a.toArray().map(v=>+v.toFixed(2))})), xoa:()=>{ban.clear(); lichSu.length=0; luu();}, nhinTong};
 
 // robot mẫu của bài (từ trang kết quả bài tập: xuong-sang-tao.html?mau=1) → đặt lên sa bàn và mở sa bàn chạy thử
-function robotMau(){ const ten2pn={}; LOAI.forEach(p=>{ if(!(MODEL.names[p] in ten2pn)) ten2pn[MODEL.names[p]]=p; });
+function robotMau(){ const ten2pn={}; KHAY.forEach(p=>{ if(!(MODEL.names[p] in ten2pn)) ten2pn[MODEL.names[p]]=p; });
   const out=[], seen=new Set(), soi=new Map();
   // dây trong CAD (một sợi = nhiều lưới: thân + 2 đầu nối) → gom mọi điểm của sợi, lấy 2 đầu theo trục dài nhất → dây mềm 2 đầu như dây kéo ra từ khay
   MODEL.steps.forEach((st,si)=>st.items.forEach(it=>{ if(!/^Dây/i.test(MODEL.names[it.pn])) return; const k=si+'#'+it.pn+'#'+it.inst;

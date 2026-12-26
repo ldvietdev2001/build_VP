@@ -38,11 +38,11 @@ async function guardianOf(c, studentId) {
   return s;
 }
 
-/** Buổi + lớp của bài, kiểm tra em có trong lớp, lớp chưa kết thúc và bài đã mở. */
+/** Buổi + lớp của bài, kiểm tra em đang học lớp (chưa rời lớp), lớp chưa kết thúc và bài đã mở. */
 async function openMeeting(c, meetingId, studentId) {
   if (!isId(meetingId)) fail(404, 'Không tìm thấy bài.');
   const m = await c.db.prepare(`SELECT m.*, c.name AS class_name, c.course, c.closed FROM meetings m JOIN classes c ON c.id=m.class_id
-    JOIN enrollments e ON e.class_id=c.id AND e.student_id=? WHERE m.id=?`).bind(studentId, meetingId).first();
+    JOIN enrollments e ON e.class_id=c.id AND e.student_id=? AND e.left_at IS NULL WHERE m.id=?`).bind(studentId, meetingId).first();
   if (!m || m.closed) fail(404, 'Không tìm thấy bài.');
   const hw = homeworkOf(m.course, m.no);
   if (!hw) fail(404, 'Buổi này không có bài về nhà.');
@@ -51,12 +51,13 @@ async function openMeeting(c, meetingId, studentId) {
 }
 
 // ---------- /con: các con của phụ huynh ----------
-async function homeworkRows(c, studentId) {
-  const { results } = await c.db.prepare(`SELECT c.id AS class_id, c.name AS class_name, c.course, m.id, m.no, m.starts_at, m.ends_at, m.open_now,
+// past = false: lớp đang học (chưa kết thúc, em chưa rời lớp) — mọi buổi; past = true: lớp đã kết thúc / em đã chuyển lớp — chỉ các bài đã nộp, để xem lại
+async function homeworkRows(c, studentId, past = false) {
+  const { results } = await c.db.prepare(`SELECT c.id AS class_id, c.name AS class_name, c.course, c.closed, e.left_at, m.id, m.no, m.starts_at, m.ends_at, m.open_now,
       sb.results, sb.submitted_at, sb.score, sb.comment, sb.graded_at
-    FROM enrollments e JOIN classes c ON c.id=e.class_id AND c.closed=0 JOIN meetings m ON m.class_id=c.id
-    LEFT JOIN submissions sb ON sb.meeting_id=m.id AND sb.student_id=e.student_id
-    WHERE e.student_id=? ORDER BY c.created_at, m.no`).bind(studentId).all();
+    FROM enrollments e JOIN classes c ON c.id=e.class_id JOIN meetings m ON m.class_id=c.id
+    ${past ? 'JOIN' : 'LEFT JOIN'} submissions sb ON sb.meeting_id=m.id AND sb.student_id=e.student_id
+    WHERE e.student_id=? AND ${past ? '(c.closed=1 OR e.left_at IS NOT NULL)' : 'c.closed=0 AND e.left_at IS NULL'} ORDER BY c.created_at, m.no`).bind(studentId).all();
   return results.map(r => ({ ...r, hw: homeworkOf(r.course, r.no), results: parseJson(r.results, []) })).filter(r => r.hw);
 }
 
@@ -84,9 +85,11 @@ export async function child(c, studentId) {
   const kid = await guardianOf(c, studentId);
   const t = now();
   const rows = await homeworkRows(c, kid.id);
+  const past = await homeworkRows(c, kid.id, true);
   const many = (await c.db.prepare('SELECT COUNT(*) AS n FROM guardians WHERE parent_id=?').bind(c.user.id).first()).n > 1;
   const classes = [...new Set(rows.map(r => r.class_id))];
   const item = r => {
+    if (r.closed || r.left_at) return pastItem(r);
     const open = isOpen(r, t);
     const graded = r.graded_at && r.score !== null;
     let chip, action;
@@ -101,13 +104,28 @@ export async function child(c, studentId) {
     ${graded && r.comment ? `<blockquote class="comment"><b>Nhận xét của thầy cô:</b> ${esc(r.comment)}</blockquote>` : ''}</div>
   <div class="row-side">${action}</div></li>`;
   };
+  // lớp đã học: chỉ xem lại điểm, nhận xét, kết quả — không làm tiếp được
+  const pastItem = r => {
+    const graded = r.graded_at && r.score !== null;
+    return `<li class="row hw"><div class="row-main"><p class="eyebrow">${esc(courseCode(r.course))} · Buổi ${r.no} · ${esc(sessionTitle(r.course, r.no))}</p>
+    <p class="row-title">${esc(r.hw.title)}</p>
+    <p>${graded ? `<span class="chip done">Thầy cô đã chấm: <b>${showScore(r.score)}</b>/10</span>` : r.submitted_at ? `<span class="chip sent">Đã nộp ${when(r.submitted_at)}</span>` : ''}</p>${resultLines(r.results)}
+    ${graded && r.comment ? `<blockquote class="comment"><b>Nhận xét của thầy cô:</b> ${esc(r.comment)}</blockquote>` : ''}</div></li>`;
+  };
+  const pastSections = [...new Set(past.map(r => r.class_id))].map(id => {
+    const mine = past.filter(r => r.class_id === id);
+    return `<section class="block past"><h2>${esc(mine[0].class_name)} <span class="chip lock">${mine[0].left_at && !mine[0].closed ? 'Đã chuyển lớp' : 'Đã kết thúc'}</span></h2>
+  <ol class="list">${mine.slice().reverse().map(item).join('')}</ol></section>`;
+  }).join('');
   const sections = classes.map(id => {
     const mine = rows.filter(r => r.class_id === id);
     const todo = mine.filter(r => isOpen(r, t) && !r.submitted_at).reverse();
     const done = mine.filter(r => isOpen(r, t) && r.submitted_at).reverse();
     const soon = mine.filter(r => !isOpen(r, t));
     return `<section class="block"><h2>${esc(mine[0].class_name)}</h2>
-  ${todo.length ? `<h3>Cần làm</h3><ol class="list">${todo.map(item).join('')}</ol>` : '<p class="flash ok">Con đã làm hết bài đang mở. 🎉</p>'}
+  ${todo.length ? `<h3>Cần làm</h3><ol class="list">${todo.map(item).join('')}</ol>`
+    : done.length ? '<p class="flash ok">Con đã làm hết bài đang mở. 🎉</p>'
+    : `<p class="flash info">Chưa có bài nào mở${soon.length ? ` — bài buổi ${soon[0].no} mở lúc ${hhmm(soon[0].ends_at)} ${longDay(soon[0].ends_at)}` : ''}.</p>`}
   ${soon.length ? `<h3>Sắp mở</h3><ol class="list">${item(soon[0])}</ol>${soon.length > 1 ? `<p class="mute small">và ${soon.length - 1} bài của các buổi sau — mỗi bài mở ngay khi buổi học kết thúc.</p>` : ''}` : ''}
   ${done.length ? `<h3>Đã nộp</h3><ol class="list">${done.map(item).join('')}</ol>` : ''}
 </section>`;
@@ -118,7 +136,8 @@ export async function child(c, studentId) {
   <p class="sub">Bài của mỗi buổi mở ngay khi buổi học kết thúc. Con làm xong là bài tự nộp cho thầy cô.</p></div></header>
 <a class="card link more" href="/con/${kid.id}/luyen-them"><span class="more-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 3h6v4h4v6h-4v4H9v-4H5V7h4z"/><circle cx="12" cy="10" r="1.6"/></svg></span><div><b>Luyện thêm</b>
   <p class="meta">Làm thêm bất kỳ bài nào trong thư viện bài tập (48 bài 3D, bài thử thách, Xưởng tự do) — kết quả gửi thầy cô xem.</p></div><span aria-hidden="true">→</span></a>
-${sections || '<div class="card empty"><h2>Con chưa có lớp nào đang học</h2><p class="mute">Khi trung tâm xếp lớp, bài về nhà sẽ hiện ở đây.</p></div>'}`,
+${sections || '<div class="card empty"><h2>Con chưa có lớp nào đang học</h2><p class="mute">Khi trung tâm xếp lớp, bài về nhà sẽ hiện ở đây.</p></div>'}${pastSections ? `
+<h2 class="section-title">Lớp đã học</h2><p class="mute small">Bài con đã nộp ở các lớp đã kết thúc hoặc đã chuyển đi — xem lại điểm và nhận xét của thầy cô.</p>${pastSections}` : ''}`,
   }));
 }
 
@@ -328,7 +347,7 @@ export async function library(c) {
 /** /con/:sid/luyen-them — khoá con đang học xếp trước, các khoá khác sau. */
 export async function practiceList(c, studentId) {
   const kid = await guardianOf(c, studentId);
-  const { results: mine } = await c.db.prepare(`SELECT DISTINCT c.course FROM enrollments e JOIN classes c ON c.id=e.class_id WHERE e.student_id=? AND c.closed=0`)
+  const { results: mine } = await c.db.prepare(`SELECT DISTINCT c.course FROM enrollments e JOIN classes c ON c.id=e.class_id WHERE e.student_id=? AND c.closed=0 AND e.left_at IS NULL`)
     .bind(kid.id).all();
   const { results: done } = await c.db.prepare('SELECT slug, results FROM practice WHERE student_id=?').bind(kid.id).all();
   const doneBy = new Map(done.map(d => [d.slug, parseJson(d.results, [])]));

@@ -997,6 +997,7 @@ function buoc(dt){ ST.tSim=(ST.tSim||0)+dt;
 //   SB.cham = [{t:'tiêu chí', d:điểm, k:{loại kiểm…}}]  (k=null: giáo viên tự chấm)
 //   SB.dapan = chương trình đáp án viết gọn (dapanKhoi dựng thành khối VEXcode GO theo tên thiết bị của robot)
 // Ghi lại trong lúc chạy: ô robot đi qua, màu LED, chỗ motor dừng, tốc độ đã dùng, chữ in ra, va chạm. Chấm khi chương trình dừng.
+//   k:'cho' (thời gian chờ đề yêu cầu): mỗi số giây trong ds phải có một khối wait riêng mang đúng số đó, nằm trong chương trình (nối dưới khối mũ)
 // =====================================================================================
 let GHI=null, KQ=null, dapAnCu=null;
 const GV=()=>!!window.__xemBai||!!window.__gv||/[?&]gv(=|&|$)/.test(location.search);
@@ -1032,8 +1033,19 @@ function kiem1(k){ if(!k) return null; const P=ST.pose, c=oCua(P.x,P.y);
     case 'soKhoi': return !!ws&&ws.getAllBlocks(false).filter(b=>b.isEnabled()&&k.ds.includes(b.type)).length>=k.min;
     case 'huongXe': { let da=((P.th-(90-k.g)*RAD)/RAD)%360; da=(da+540)%360-180; return Math.abs(da)<=(k.sai||12); }
     case 'khoi': return demKhoi()<=k.max;
+    case 'cho': return khopCho(k.ds);
     case 'va': return k.ds.every(kiem1);
   } return false; }
+// thời gian chờ: khối wait (go_control_wait, ô DURATION là số) nằm trong một chuỗi có khối mũ — khối thả rời không tính. Các khối wait liền nhau
+// (bỏ qua khối đã tắt) cộng thành một lần chờ: "chờ 0,5 + chờ 0,5" = "chờ 1". Mỗi giá trị đề yêu cầu ghép với một lần chờ riêng
+// (đề có hai lần chờ 2 giây thì cần hai lần chờ 2 giây)
+function khopCho(can){ if(!ws) return false;
+  const laCho=b=>!!b&&b.isEnabled()&&b.type==='go_control_wait', sau=b=>{ let x=b.getNextBlock(); while(x&&!x.isEnabled()) x=x.getNextBlock(); return x; };
+  const truoc=b=>{ let x=b.getPreviousBlock(); while(x&&x.getNextBlock()===b&&!x.isEnabled()){ b=x; x=x.getPreviousBlock(); } return x&&x.getNextBlock()===b?x:null; };
+  const giay=b=>{ const t=b.getInputTargetBlock('DURATION'); return t&&t.type==='math_number'?Number(String(t.getFieldValue('NUM')).replace(',','.')):NaN; };
+  const co=ws.getAllBlocks(false).filter(b=>{ if(!laCho(b)||laCho(truoc(b))) return false; const g=b.getRootBlock(); return !g.previousConnection&&!g.outputConnection; })
+    .map(b=>{ let t=0; for(let x=b;laCho(x);x=sau(x)) t+=giay(x); return t; });
+  return can.every(v=>{ const i=co.findIndex(x=>Math.abs(x-v)<1e-6); if(i<0) return false; co.splice(i,1); return true; }); }
 function chamDiem(){ if(GHI) ST.motor.forEach((m,i)=>{ if(m.xe) return; const d=GHI.dung[i], p=Math.round(m.pos); if(!d.length||Math.abs(d[d.length-1]-p)>3) d.push(p); });
   const ds=(SB.cham||[]).map(c=>{ let ok=null; try{ ok=kiem1(c.k); }catch(e){ ok=false; } return {t:c.t,d:c.d,ok}; });
   const tu=ds.filter(x=>x.ok!==null), diem=tu.reduce((s,x)=>s+(x.ok?x.d:0),0), toiDa=tu.reduce((s,x)=>s+x.d,0);
@@ -1645,9 +1657,13 @@ function bangKhoi(){
 }
 // Ô chọn thiết bị (MOTOR / BUMPER / MAGNET) chỉ nhận tên có trong danh sách của robot, nên phải đọc robot xong mới nạp chương trình đã lưu
 // — nạp sớm hơn thì mọi tên bị thay bằng "—". Tên không còn trên robot: robot chỉ có 1 thiết bị loại đó thì lấy nó, còn lại giữ nguyên tên để em tự chọn lại.
+// file bài nộp do người ngoài sửa được: ghi chú chỉ để đọc — đổi mọi kiểu xuống dòng về \n; id khối có ký tự lạ thì bỏ để Blockly cấp id mới
+const XD=/\r\n?|[\u2028\u2029]/g;
+function lamSach(o){ const c=o.icons&&o.icons.comment; if(c&&typeof c==='object'&&typeof c.text==='string') c.text=c.text.replace(XD,'\n');
+  if(typeof o.type==='string'&&o.id!==undefined&&!(typeof o.id==='string'&&/^[\x21-\x7e]{1,64}$/.test(o.id)&&!/['\\]/.test(o.id))) delete o.id; }
 const O_TB={MOTOR:'motor',BUMPER:'den',MAGNET:'nc'}, tenLa={motor:new Set(),den:new Set(),nc:new Set()};
 function chuanTB(khoi){ const K=JSON.parse(JSON.stringify(khoi)); Object.values(tenLa).forEach(s=>s.clear());
-  const di=o=>{ if(!o||typeof o!=='object') return; if(o.fields) for(const n in O_TB){ const v=o.fields[n], k=O_TB[n]; if(typeof v!=='string') continue; const ds=dsTB(k).map(x=>x[1]).filter(x=>x!=='_'&&!tenLa[k].has(x));
+  const di=o=>{ if(!o||typeof o!=='object') return; lamSach(o); if(o.fields) for(const n in O_TB){ const v=o.fields[n], k=O_TB[n]; if(typeof v!=='string') continue; const ds=dsTB(k).map(x=>x[1]).filter(x=>x!=='_'&&!tenLa[k].has(x));
       if(ds.includes(v)) continue; if(ds.length===1) o.fields[n]=ds[0]; else tenLa[k].add(v); }
     Object.values(o).forEach(di); };
   di(K); return K; }
@@ -1815,6 +1831,9 @@ function taoKhoi(){
   const dn=b=>`R._khoi[${f(b,'TEN')}]=async(thamSo)=>{\n${thanHat(b)}};\n`; g('go_myblock_define',dn); g('go_myblock_define_n',dn);
   g('go_myblock_call',b=>lenh(`goi(${f(b,'TEN')})`)); g('go_myblock_call_n',b=>lenh(`goi(${f(b,'TEN')},${v(b,'ARG')})`)); g('go_myblock_param',()=>['(typeof thamSo==="undefined"?0:thamSo)',O.ATOMIC]);
   g('math_number',b=>[String(+b.getFieldValue('NUM')||0),O.ATOMIC]); g('text',b=>[JSON.stringify(b.getFieldValue('TEXT')),O.ATOMIC]);
+  // ghi chú khối KHÔNG đưa vào mã chạy: scrub_ mặc định của Blockly ghi chú thành dòng // … và chỉ tách dòng theo \n,
+  // nên ghi chú có \r / U+2028 / U+2029 trong file bài nộp thoát khỏi // và chạy được trong trang giáo viên
+  J.scrub_=function(b,code,chiMot){ const sau=b.nextConnection&&b.nextConnection.targetBlock(); return code+(chiMot?'':this.blockToCode(sau)); };
   J.INFINITE_LOOP_TRAP='await R.nhip();\n'; J.STATEMENT_PREFIX='await R.hl(%1);\n';
   ws=B.inject(UI.sbKhoi,{toolbox:{kind:'flyoutToolbox',contents:[]},media:GOC_SB+'blockly-media/',sounds:false,renderer:'vexgo',theme,trashcan:false,
     zoom:{controls:true,wheel:true,startScale:.72,maxScale:1.6,minScale:.35,scaleSpeed:1.15},move:{scrollbars:true,drag:true,wheel:false},grid:{spacing:40,length:0,colour:'#fff',snap:false}});
